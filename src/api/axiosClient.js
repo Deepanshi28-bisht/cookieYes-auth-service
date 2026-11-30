@@ -1,0 +1,59 @@
+import axios from 'axios';
+import { getAccessToken, setAccessToken } from './tokenStore';
+
+const axiosClient = axios.create({
+  baseURL: '/api/auth',
+  withCredentials: true, // send the httpOnly refresh-token cookie
+});
+
+// Attach the access token to every request that has one.
+axiosClient.interceptors.request.use((config) => {
+  const token = getAccessToken();
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+// Routes that should never trigger a refresh retry (avoids infinite loops
+// when the credentials themselves are wrong, not just the token expired).
+const NO_RETRY_ROUTES = ['/login', '/register', '/refresh-token'];
+
+let refreshPromise = null;
+
+// If a request fails with 401 because the access token expired, try once
+// to get a new one via the refresh-token cookie, then replay the request.
+axiosClient.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const { config, response } = error;
+
+    const shouldRetry =
+      response?.status === 401 &&
+      !config._retried &&
+      !NO_RETRY_ROUTES.some((route) => config.url?.includes(route));
+
+    if (!shouldRetry) {
+      return Promise.reject(error);
+    }
+
+    config._retried = true;
+
+    try {
+      // Multiple requests can 401 at once — share a single in-flight refresh.
+      refreshPromise ??= axiosClient.post('/refresh-token').finally(() => {
+        refreshPromise = null;
+      });
+
+      const { data } = await refreshPromise;
+      setAccessToken(data.data.accessToken);
+      config.headers.Authorization = `Bearer ${data.data.accessToken}`;
+      return axiosClient(config);
+    } catch (refreshError) {
+      setAccessToken(null);
+      return Promise.reject(refreshError);
+    }
+  }
+);
+
+export default axiosClient;
