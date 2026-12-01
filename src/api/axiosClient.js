@@ -2,7 +2,7 @@ import axios from 'axios';
 import { getAccessToken, setAccessToken } from './tokenStore';
 
 const axiosClient = axios.create({
-  baseURL: '/api/auth',
+  baseURL: '/api',
   withCredentials: true, // send the httpOnly refresh-token cookie
 });
 
@@ -17,7 +17,7 @@ axiosClient.interceptors.request.use((config) => {
 
 // Routes that should never trigger a refresh retry (avoids infinite loops
 // when the credentials themselves are wrong, not just the token expired).
-const NO_RETRY_ROUTES = ['/login', '/register', '/refresh-token'];
+const NO_RETRY_ROUTES = ['/auth/login', '/auth/register', '/auth/refresh-token'];
 
 let refreshPromise = null;
 
@@ -41,7 +41,7 @@ axiosClient.interceptors.response.use(
 
     try {
       // Multiple requests can 401 at once — share a single in-flight refresh.
-      refreshPromise ??= axiosClient.post('/refresh-token').finally(() => {
+      refreshPromise ??= axiosClient.post('/auth/refresh-token').finally(() => {
         refreshPromise = null;
       });
 
