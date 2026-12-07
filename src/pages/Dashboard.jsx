@@ -3,9 +3,12 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { categoriesApi } from '../api/categoriesApi';
 import { cookiesApi } from '../api/cookiesApi';
+import { bannerSettingsApi } from '../api/bannerSettingsApi';
 import EmptyCookieIcon from '../components/EmptyCookieIcon';
 import EditCategoryModal from '../components/EditCategoryModal';
 import AddCookieModal from '../components/AddCookieModal';
+import LayoutTab from '../components/LayoutTab';
+import ColoursTab from '../components/ColoursTab';
 
 export default function Dashboard() {
   const { user, logout } = useAuth();
@@ -14,10 +17,13 @@ export default function Dashboard() {
   const [categories, setCategories] = useState([]);
   const [cookies, setCookies] = useState([]);
   const [isLoadingCategories, setIsLoadingCategories] = useState(true);
-  const [activeTab, setActiveTab] = useState('cookie-list'); // 'cookie-list' | 'scan-history'
+  const [activeTab, setActiveTab] = useState('cookie-list'); // 'cookie-list' | 'layout' | 'colours'
   const [activeCategoryId, setActiveCategoryId] = useState(null);
   const [isEditingCategory, setIsEditingCategory] = useState(false);
   const [isAddingCookie, setIsAddingCookie] = useState(false);
+  const [siteIdCopied, setSiteIdCopied] = useState(false);
+  const [layout, setLayout] = useState(null); // last published banner layout
+  const [colors, setColors] = useState(null); // last published banner colours
 
   // Loads (and, on a brand-new account, seeds) this user's categories from the server.
   const loadCategories = async () => {
@@ -31,8 +37,15 @@ export default function Dashboard() {
     setCookies(data.data.cookies);
   };
 
+  const loadBannerSettings = async () => {
+    const { data } = await bannerSettingsApi.getSettings();
+    setLayout(data.data.layout);
+    setColors(data.data.colors);
+  };
+
   useEffect(() => {
-    Promise.all([loadCategories(), loadCookies()]).finally(() => setIsLoadingCategories(false));
+    // allSettled: a failed banner-settings load shouldn't keep the cookie list from showing.
+    Promise.allSettled([loadCategories(), loadCookies(), loadBannerSettings()]).finally(() => setIsLoadingCategories(false));
   }, []);
 
   const activeCategory = categories.find((category) => category._id === activeCategoryId);
@@ -53,9 +66,26 @@ export default function Dashboard() {
     setIsAddingCookie(false);
   };
 
+  // Throws on failure so the Layout tab can show the server's message.
+  const handlePublishLayout = async (newLayout) => {
+    const { data } = await bannerSettingsApi.updateLayout(newLayout);
+    setLayout(data.data.layout);
+  };
+
+  const handlePublishColors = async (newColors) => {
+    const { data } = await bannerSettingsApi.updateColors(newColors);
+    setColors(data.data.colors);
+  };
+
   const handleLogout = async () => {
     await logout();
     navigate('/login');
+  };
+
+  const handleCopySiteId = async () => {
+    await navigator.clipboard.writeText(user.publicId);
+    setSiteIdCopied(true);
+    setTimeout(() => setSiteIdCopied(false), 1500);
   };
 
   return (
@@ -84,10 +114,16 @@ export default function Dashboard() {
             Cookie List
           </button>
           <button
-            className={`tab ${activeTab === 'scan-history' ? 'active' : ''}`}
-            onClick={() => setActiveTab('scan-history')}
+            className={`tab ${activeTab === 'layout' ? 'active' : ''}`}
+            onClick={() => setActiveTab('layout')}
           >
-            Scan History
+            Layout
+          </button>
+          <button
+            className={`tab ${activeTab === 'colours' ? 'active' : ''}`}
+            onClick={() => setActiveTab('colours')}
+          >
+            Colours
           </button>
         </div>
 
@@ -96,9 +132,18 @@ export default function Dashboard() {
         ) : activeTab === 'cookie-list' ? (
           <>
             <div className="toolbar-row">
-              <select className="language-select" defaultValue="en">
-                <option value="en">English [Default]</option>
-              </select>
+              <div className="toolbar-row-left">
+                <select className="language-select" defaultValue="en">
+                  <option value="en">English [Default]</option>
+                </select>
+                <div className="site-id-box">
+                  <span className="site-id-label">Site ID</span>
+                  <code className="site-id-value">{user.publicId}</code>
+                  <button className="icon-button" title="Copy site ID" aria-label="Copy site ID" onClick={handleCopySiteId}>
+                    {siteIdCopied ? '✓' : '⧉'}
+                  </button>
+                </div>
+              </div>
               <button className="btn-secondary" disabled title="Nothing to publish yet">
                 Publish changes
               </button>
@@ -170,10 +215,12 @@ export default function Dashboard() {
               </section>
             </div>
           </>
+        ) : !layout || !colors ? (
+          <p className="auth-subtitle">Could not load the banner settings. Refresh the page to try again.</p>
+        ) : activeTab === 'layout' ? (
+          <LayoutTab publishedLayout={layout} colors={colors} categories={categories} onPublish={handlePublishLayout} />
         ) : (
-          <div className="empty-state" style={{ marginTop: '60px' }}>
-            <p>No scan history yet.</p>
-          </div>
+          <ColoursTab publishedColors={colors} layout={layout} categories={categories} onPublish={handlePublishColors} />
         )}
       </main>
 
