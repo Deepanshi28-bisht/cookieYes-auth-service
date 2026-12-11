@@ -20,7 +20,7 @@ const PREVIEW_VIEW = { notice: 'notice', preference: 'preferences', revisit: 're
 
 const HEX = /^#[0-9a-f]{6}$/i;
 
-export default function ColoursTab({ publishedColors, layout, categories, onPublish }) {
+export default function ColoursTab({ publishedColors, layout, content, general, categories, cookies, onPublish }) {
   const [draft, setDraft] = useState(publishedColors);
   const [openSection, setOpenSection] = useState(null); // 'notice' | 'preference' | 'revisit'
   const [device, setDevice] = useState('desktop');
@@ -159,7 +159,10 @@ export default function ColoursTab({ publishedColors, layout, categories, onPubl
           key={openSection ?? 'notice'}
           layout={layout}
           colors={draft}
+          content={content}
+          general={general}
           categories={categories}
+          cookies={cookies}
           device={device}
           initialView={PREVIEW_VIEW[openSection] ?? 'notice'}
         />

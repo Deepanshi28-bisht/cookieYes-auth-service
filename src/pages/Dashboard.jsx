@@ -9,6 +9,16 @@ import EditCategoryModal from '../components/EditCategoryModal';
 import AddCookieModal from '../components/AddCookieModal';
 import LayoutTab from '../components/LayoutTab';
 import ColoursTab from '../components/ColoursTab';
+import ContentTab from '../components/ContentTab';
+import GeneralTab from '../components/GeneralTab';
+
+const TABS = [
+  { value: 'cookie-list', label: 'Cookie List' },
+  { value: 'layout', label: 'Layout' },
+  { value: 'colours', label: 'Colours' },
+  { value: 'content', label: 'Content' },
+  { value: 'general', label: 'General' },
+];
 
 export default function Dashboard() {
   const { user, logout } = useAuth();
@@ -17,13 +27,15 @@ export default function Dashboard() {
   const [categories, setCategories] = useState([]);
   const [cookies, setCookies] = useState([]);
   const [isLoadingCategories, setIsLoadingCategories] = useState(true);
-  const [activeTab, setActiveTab] = useState('cookie-list'); // 'cookie-list' | 'layout' | 'colours'
+  const [activeTab, setActiveTab] = useState('cookie-list'); // one of TABS' values
   const [activeCategoryId, setActiveCategoryId] = useState(null);
   const [isEditingCategory, setIsEditingCategory] = useState(false);
   const [isAddingCookie, setIsAddingCookie] = useState(false);
   const [siteIdCopied, setSiteIdCopied] = useState(false);
   const [layout, setLayout] = useState(null); // last published banner layout
   const [colors, setColors] = useState(null); // last published banner colours
+  const [content, setContent] = useState(null); // last published banner text
+  const [general, setGeneral] = useState(null); // last published consent template, expiry, reload
 
   // Loads (and, on a brand-new account, seeds) this user's categories from the server.
   const loadCategories = async () => {
@@ -41,6 +53,8 @@ export default function Dashboard() {
     const { data } = await bannerSettingsApi.getSettings();
     setLayout(data.data.layout);
     setColors(data.data.colors);
+    setContent(data.data.content);
+    setGeneral(data.data.general);
   };
 
   useEffect(() => {
@@ -77,6 +91,18 @@ export default function Dashboard() {
     setColors(data.data.colors);
   };
 
+  // Returns what the server stored, so the Content tab can show the trimmed text.
+  const handlePublishContent = async (newContent) => {
+    const { data } = await bannerSettingsApi.updateContent(newContent);
+    setContent(data.data.content);
+    return data.data.content;
+  };
+
+  const handlePublishGeneral = async (newGeneral) => {
+    const { data } = await bannerSettingsApi.updateGeneral(newGeneral);
+    setGeneral(data.data.general);
+  };
+
   const handleLogout = async () => {
     await logout();
     navigate('/login');
@@ -107,24 +133,15 @@ export default function Dashboard() {
 
       <main className="cookie-dashboard">
         <div className="tabs">
-          <button
-            className={`tab ${activeTab === 'cookie-list' ? 'active' : ''}`}
-            onClick={() => setActiveTab('cookie-list')}
-          >
-            Cookie List
-          </button>
-          <button
-            className={`tab ${activeTab === 'layout' ? 'active' : ''}`}
-            onClick={() => setActiveTab('layout')}
-          >
-            Layout
-          </button>
-          <button
-            className={`tab ${activeTab === 'colours' ? 'active' : ''}`}
-            onClick={() => setActiveTab('colours')}
-          >
-            Colours
-          </button>
+          {TABS.map((tab) => (
+            <button
+              key={tab.value}
+              className={`tab ${activeTab === tab.value ? 'active' : ''}`}
+              onClick={() => setActiveTab(tab.value)}
+            >
+              {tab.label}
+            </button>
+          ))}
         </div>
 
         {isLoadingCategories ? (
@@ -215,12 +232,48 @@ export default function Dashboard() {
               </section>
             </div>
           </>
-        ) : !layout || !colors ? (
+        ) : !layout || !colors || !content || !general ? (
           <p className="auth-subtitle">Could not load the banner settings. Refresh the page to try again.</p>
         ) : activeTab === 'layout' ? (
-          <LayoutTab publishedLayout={layout} colors={colors} categories={categories} onPublish={handlePublishLayout} />
+          <LayoutTab
+            publishedLayout={layout}
+            colors={colors}
+            content={content}
+            general={general}
+            categories={categories}
+            cookies={cookies}
+            onPublish={handlePublishLayout}
+          />
+        ) : activeTab === 'colours' ? (
+          <ColoursTab
+            publishedColors={colors}
+            layout={layout}
+            content={content}
+            general={general}
+            categories={categories}
+            cookies={cookies}
+            onPublish={handlePublishColors}
+          />
+        ) : activeTab === 'content' ? (
+          <ContentTab
+            publishedContent={content}
+            layout={layout}
+            colors={colors}
+            general={general}
+            categories={categories}
+            cookies={cookies}
+            onPublish={handlePublishContent}
+          />
         ) : (
-          <ColoursTab publishedColors={colors} layout={layout} categories={categories} onPublish={handlePublishColors} />
+          <GeneralTab
+            publishedGeneral={general}
+            layout={layout}
+            colors={colors}
+            content={content}
+            categories={categories}
+            cookies={cookies}
+            onPublish={handlePublishGeneral}
+          />
         )}
       </main>
 

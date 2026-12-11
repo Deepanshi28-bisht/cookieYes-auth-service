@@ -33,7 +33,7 @@ const DEVICES = [
   { value: 'mobile', label: 'Mobile', icon: '▯' },
 ];
 
-export default function LayoutTab({ publishedLayout, colors, categories, onPublish }) {
+export default function LayoutTab({ publishedLayout, colors, content, general, categories, cookies, onPublish }) {
   const [draft, setDraft] = useState(publishedLayout);
   const [device, setDevice] = useState('desktop');
   const [isPublishing, setIsPublishing] = useState(false);
@@ -160,7 +160,15 @@ export default function LayoutTab({ publishedLayout, colors, categories, onPubli
       </aside>
 
       <section className="layout-preview">
-        <BannerPreview layout={draft} colors={colors} categories={categories} device={device} />
+        <BannerPreview
+          layout={draft}
+          colors={colors}
+          content={content}
+          general={general}
+          categories={categories}
+          cookies={cookies}
+          device={device}
+        />
       </section>
     </div>
   );

@@ -2,28 +2,50 @@ import { useState } from 'react';
 import { colorsToCssVars } from '../data/colorThemes';
 import CookieIcon from './CookieIcon';
 
-const NOTICE_TITLE = 'We value your privacy';
-const NOTICE_TEXT =
-  'We use cookies to enhance your browsing experience, serve personalised ads or content, and analyse our traffic. By clicking "Accept All", you consent to our use of cookies.';
+// Privacy overviews longer than this are cut short behind "Show more"
+// (same as OVERVIEW_PREVIEW_LENGTH in server/public/banner.js).
+const OVERVIEW_PREVIEW_LENGTH = 200;
 
-// A mock web page with the consent banner drawn on top, laid out and
-// coloured the same way server/public/banner.js does it on a real site.
+// A mock web page with the consent banner drawn on top, laid out, coloured
+// and worded the same way server/public/banner.js does it on a real site.
 //
 // initialView: what to show first — 'notice', 'preferences' (preference
-// centre open) or 'revisit' (visitor already chose: only the revisit
-// button). Remount with a new `key` to switch it.
-export default function BannerPreview({ layout, colors, categories, device, initialView = 'notice' }) {
+// centre open), 'optout' (US "Do Not Sell" dialog open) or 'revisit'
+// (visitor already chose: only the revisit button). Remount with a new
+// `key` to switch it.
+//
+// region: with the "GDPR & US State Laws" template, which visitor to
+// preview as — 'eu' (GDPR banner) or 'us' (opt-out banner).
+export default function BannerPreview({
+  layout,
+  colors,
+  content,
+  general,
+  categories,
+  cookies = [],
+  device,
+  initialView = 'notice',
+  region = 'eu',
+}) {
+  const template = general.consentTemplate;
+  const mode = template === 'us' || (template === 'gdpr_us' && region === 'us') ? 'us' : 'gdpr';
   const showRevisit = initialView === 'revisit';
+  const { notice } = content;
 
-  // The preference centre is "open for" one notice layout: change the
-  // notice and it closes, so the user sees the first layer they configured.
-  const noticeKey = `${layout.noticeType}|${layout.position}|${layout.categoriesOnFirstLayer}`;
-  const [openForKey, setOpenForKey] = useState(initialView === 'preferences' ? noticeKey : null);
-  const isPreferenceOpen = openForKey === noticeKey;
-  const setIsPreferenceOpen = (update) => {
-    const next = typeof update === 'function' ? update(isPreferenceOpen) : update;
-    setOpenForKey(next ? noticeKey : null);
-  };
+  // An open panel ('preferences' | 'optout') is "open for" one notice
+  // layout: change the notice and it closes, so the user sees the first
+  // layer they configured.
+  const noticeKey = `${mode}|${layout.noticeType}|${layout.position}|${layout.categoriesOnFirstLayer}`;
+  const firstPanel =
+    initialView === 'preferences' || initialView === 'optout' ? (mode === 'us' ? 'optout' : 'preferences') : null;
+  const [panel, setPanel] = useState({ name: firstPanel, key: noticeKey });
+  const openPanel = panel.key === noticeKey ? panel.name : null;
+  const setOpenPanel = (name) => setPanel({ name, key: noticeKey });
+
+  const isPreferenceOpen = openPanel === 'preferences';
+  const isOptOutOpen = openPanel === 'optout';
+  const togglePreferences = () => setOpenPanel(isPreferenceOpen ? null : 'preferences');
+  const openFromRevisit = () => setOpenPanel(mode === 'us' ? 'optout' : 'preferences');
 
   // Push-down needs the notice on screen; from the revisit button the
   // preference centre opens as a centred dialog instead.
@@ -31,8 +53,13 @@ export default function BannerPreview({ layout, colors, categories, device, init
   const preferenceStyle = layout.preferenceCenter === 'sidebar' ? 'sidebar' : 'center';
   // A push-down preference centre expands inside the notice instead of
   // opening on top of the page, so the notice stays visible.
-  const showNotice = !showRevisit && (!isPreferenceOpen || isPushdown);
-  const showOverlay = (!showRevisit && layout.noticeType === 'popup') || (isPreferenceOpen && !isPushdown);
+  const showNotice = !showRevisit && !isOptOutOpen && (!isPreferenceOpen || isPushdown);
+  const showOverlay =
+    (!showRevisit && layout.noticeType === 'popup') || isOptOutOpen || (isPreferenceOpen && !isPushdown);
+  // A US notice has no buttons, so it always gets the [X] to dismiss it.
+  const hasClose = mode === 'us' || notice.closeButton;
+
+  const cookiesByCategory = (categoryId) => cookies.filter((cookie) => cookie.category === categoryId);
 
   return (
     <div className={`preview-frame preview-${device}`} style={colors ? colorsToCssVars(colors) : undefined}>
@@ -60,40 +87,64 @@ export default function BannerPreview({ layout, colors, categories, device, init
       {showOverlay && <div className="preview-overlay" />}
 
       {showNotice && (
-        <div className={`cky-notice cky-${layout.noticeType} cky-pos-${layout.position}`}>
-          <h3 className="cky-title">{NOTICE_TITLE}</h3>
-          <div className="cky-notice-body">
-            <p className="cky-text">{NOTICE_TEXT}</p>
-            <div className="cky-buttons">
-              {/* With categories on the first layer the live banner swaps
-                  "Customise" for a "Save" button — mirror that here. */}
-              <button
-                className="cky-btn cky-btn-customise"
-                onClick={layout.categoriesOnFirstLayer ? undefined : () => setIsPreferenceOpen((open) => !open)}
-              >
-                {layout.categoriesOnFirstLayer ? 'Save' : isPushdown && isPreferenceOpen ? 'Hide preferences' : 'Customise'}
-              </button>
-              <button className="cky-btn cky-btn-reject">Reject All</button>
-              <button className="cky-btn cky-btn-accept">Accept All</button>
-            </div>
-          </div>
-
-          {layout.categoriesOnFirstLayer && !isPreferenceOpen && (
-            <div className="cky-first-layer-categories">
-              {categories.map((category) => (
-                <label key={category._id} className="cky-inline-category">
-                  <input type="checkbox" defaultChecked={category.key === 'necessary'} disabled={category.key === 'necessary'} />
-                  {category.label}
-                </label>
-              ))}
-            </div>
+        <div
+          className={`cky-notice cky-${layout.noticeType} cky-pos-${layout.position} ${hasClose ? 'cky-has-close' : ''}`}
+        >
+          {hasClose && (
+            <button className="cky-close cky-notice-close" aria-label="Close">
+              ×
+            </button>
           )}
+          <h3 className="cky-title">{notice.title}</h3>
 
-          {isPushdown && isPreferenceOpen && (
-            <div className="cky-pushdown-body">
-              <CategoryList categories={categories} />
-              <PreferenceFooter />
+          {mode === 'us' ? (
+            <div className="cky-notice-body">
+              <p className="cky-text">
+                {notice.message}
+                <PolicyLink notice={notice} />
+                <br />
+                <button className="cky-dns" onClick={() => setOpenPanel('optout')}>
+                  {content.optOut.linkLabel}
+                </button>
+              </p>
             </div>
+          ) : (
+            <>
+              <div className="cky-notice-body">
+                <p className="cky-text">
+                  {notice.message}
+                  <PolicyLink notice={notice} />
+                </p>
+                <NoticeButtons
+                  content={content}
+                  categoriesOnFirstLayer={layout.categoriesOnFirstLayer}
+                  onCustomise={togglePreferences}
+                />
+              </div>
+
+              {layout.categoriesOnFirstLayer && notice.customiseEnabled && !isPreferenceOpen && (
+                <div className="cky-first-layer-categories">
+                  {categories.map((category) => (
+                    <label key={category._id} className="cky-inline-category">
+                      <input
+                        type="checkbox"
+                        defaultChecked={category.key === 'necessary'}
+                        disabled={category.key === 'necessary'}
+                      />
+                      {category.label}
+                    </label>
+                  ))}
+                </div>
+              )}
+
+              {isPushdown && isPreferenceOpen && (
+                <div className="cky-pushdown-body">
+                  <Overview preference={content.preference} />
+                  <CategoryList categories={categories} cookiesByCategory={cookiesByCategory} cookieList={content.cookieList} />
+                  <PreferenceFooter content={content} />
+                </div>
+              )}
+            </>
           )}
 
           <div className="cky-powered">
@@ -105,41 +156,132 @@ export default function BannerPreview({ layout, colors, categories, device, init
       {isPreferenceOpen && !isPushdown && (
         <div className={`cky-preference cky-pref-${preferenceStyle}`}>
           <div className="cky-pref-header">
-            <h3 className="cky-title">Customise Consent Preferences</h3>
-            <button className="cky-close" aria-label="Close" onClick={() => setIsPreferenceOpen(false)}>
+            <h3 className="cky-title">{content.preference.title}</h3>
+            <button className="cky-close" aria-label="Close" onClick={() => setOpenPanel(null)}>
               ×
             </button>
           </div>
           <div className="cky-pref-body">
-            <CategoryList categories={categories} />
+            <Overview preference={content.preference} />
+            <CategoryList categories={categories} cookiesByCategory={cookiesByCategory} cookieList={content.cookieList} />
           </div>
-          <PreferenceFooter />
+          <PreferenceFooter content={content} />
         </div>
       )}
 
-      {showRevisit && (
-        <button
-          className="cky-revisit"
-          title="Consent preferences"
-          aria-label="Consent preferences"
-          onClick={() => setIsPreferenceOpen((open) => !open)}
-        >
-          <CookieIcon />
-        </button>
+      {isOptOutOpen && (
+        <div className="cky-preference cky-pref-center">
+          <div className="cky-pref-header">
+            <h3 className="cky-title">{content.optOut.title}</h3>
+            <button className="cky-close" aria-label="Close" onClick={() => setOpenPanel(null)}>
+              ×
+            </button>
+          </div>
+          <div className="cky-pref-body">
+            <p className="cky-overview">
+              {content.optOut.description}
+              <PolicyLink notice={notice} />
+            </p>
+            <label className="cky-optout-check">
+              <input type="checkbox" />
+              {content.optOut.linkLabel}
+            </label>
+          </div>
+          <div className="cky-pref-footer">
+            <button className="cky-btn cky-btn-reject" onClick={() => setOpenPanel(null)}>
+              {content.optOut.cancelLabel}
+            </button>
+            <button className="cky-btn cky-btn-save">{content.preference.saveLabel}</button>
+          </div>
+        </div>
       )}
+
+      {showRevisit &&
+        (content.revisit.enabled ? (
+          <button
+            className={`cky-revisit cky-revisit-${content.revisit.position}`}
+            data-tooltip={content.revisit.hoverText}
+            aria-label={content.revisit.hoverText}
+            onClick={() => (openPanel ? setOpenPanel(null) : openFromRevisit())}
+          >
+            <CookieIcon />
+          </button>
+        ) : (
+          !openPanel && <p className="preview-note">The revisit consent button is turned off.</p>
+        ))}
     </div>
   );
 }
 
-function CategoryList({ categories }) {
+function PolicyLink({ notice }) {
+  if (!/^https?:\/\//i.test(notice.privacyLinkUrl)) return null;
+  return (
+    <>
+      {' '}
+      <a className="cky-link" href={notice.privacyLinkUrl} target="_blank" rel="noopener noreferrer">
+        {notice.privacyLinkText}
+      </a>
+    </>
+  );
+}
+
+// Only the buttons the site owner left enabled. With categories on the
+// first layer the live banner swaps "Customise" for a "Save" button.
+function NoticeButtons({ content, categoriesOnFirstLayer, onCustomise }) {
+  const { notice, preference } = content;
+  if (!notice.customiseEnabled && !notice.rejectEnabled && !notice.acceptEnabled) return null;
+  return (
+    <div className="cky-buttons">
+      {notice.customiseEnabled && (
+        <button className="cky-btn cky-btn-customise" onClick={categoriesOnFirstLayer ? undefined : onCustomise}>
+          {categoriesOnFirstLayer ? preference.saveLabel : notice.customiseLabel}
+        </button>
+      )}
+      {notice.rejectEnabled && <button className="cky-btn cky-btn-reject">{notice.rejectLabel}</button>}
+      {notice.acceptEnabled && <button className="cky-btn cky-btn-accept">{notice.acceptLabel}</button>}
+    </div>
+  );
+}
+
+function Overview({ preference }) {
+  const [expanded, setExpanded] = useState(false);
+  const text = preference.overview;
+  const isLong = text.length > OVERVIEW_PREVIEW_LENGTH;
+  const shown =
+    isLong && !expanded ? `${text.slice(0, OVERVIEW_PREVIEW_LENGTH).replace(/\s+\S*$/, '')}…` : text;
+
+  return (
+    <p className="cky-overview">
+      {shown}
+      {isLong && (
+        <button className="cky-more" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+          {expanded ? preference.showLessLabel : preference.showMoreLabel}
+        </button>
+      )}
+    </p>
+  );
+}
+
+function CategoryList({ categories, cookiesByCategory, cookieList }) {
+  const [expanded, setExpanded] = useState({}); // { [categoryId]: true }
+
   return (
     <div className="cky-categories">
       {categories.map((category) => {
         const isNecessary = category.key === 'necessary';
+        const isExpanded = !!expanded[category._id];
+        const categoryCookies = cookiesByCategory(category._id);
         return (
           <div key={category._id} className="cky-category">
             <div className="cky-category-head">
-              <strong>{category.label}</strong>
+              <button
+                className="cky-cat-toggle"
+                aria-expanded={isExpanded}
+                onClick={() => setExpanded((current) => ({ ...current, [category._id]: !isExpanded }))}
+              >
+                <span className="cky-chevron" aria-hidden="true" />
+                <strong>{category.label}</strong>
+              </button>
               {isNecessary ? (
                 <span className="cky-always">Always Active</span>
               ) : (
@@ -152,6 +294,32 @@ function CategoryList({ categories }) {
               )}
             </div>
             <p>{category.description}</p>
+
+            {isExpanded &&
+              (categoryCookies.length === 0 ? (
+                <div className="cky-empty">{cookieList.emptyText}</div>
+              ) : (
+                <div className="cky-cookies">
+                  {categoryCookies.map((cookie) => (
+                    <table key={cookie._id} className="cky-cookie">
+                      <tbody>
+                        <tr>
+                          <th scope="row">{cookieList.cookieHeading}</th>
+                          <td>{cookie.cookieId}</td>
+                        </tr>
+                        <tr>
+                          <th scope="row">{cookieList.durationHeading}</th>
+                          <td>{cookie.duration}</td>
+                        </tr>
+                        <tr>
+                          <th scope="row">{cookieList.descriptionHeading}</th>
+                          <td>{cookie.description}</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  ))}
+                </div>
+              ))}
           </div>
         );
       })}
@@ -159,12 +327,12 @@ function CategoryList({ categories }) {
   );
 }
 
-function PreferenceFooter() {
+function PreferenceFooter({ content }) {
   return (
     <div className="cky-pref-footer">
-      <button className="cky-btn cky-btn-reject">Reject All</button>
-      <button className="cky-btn cky-btn-save">Save My Preferences</button>
-      <button className="cky-btn cky-btn-accept">Accept All</button>
+      <button className="cky-btn cky-btn-reject">{content.notice.rejectLabel}</button>
+      <button className="cky-btn cky-btn-save">{content.preference.saveLabel}</button>
+      <button className="cky-btn cky-btn-accept">{content.notice.acceptLabel}</button>
     </div>
   );
 }
