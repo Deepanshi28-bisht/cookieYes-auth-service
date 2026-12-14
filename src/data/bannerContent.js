@@ -23,19 +23,28 @@ export const CONSENT_TEMPLATES = [
   {
     value: 'gdpr',
     label: 'GDPR',
-    description: 'Opt-in. Visitors must accept before non-necessary cookies are set. Shows Accept / Reject.',
+    description:
+      'The selected template (opt-in banner) supports GDPR (EU & UK), LGPD (Brazil), PIPEDA (Canada), POPIA (South Africa) and nFADP (Switzerland). Visitors must accept before non-necessary cookies are set.',
   },
   {
     value: 'us',
     label: 'US State Laws',
     description:
-      'Opt-out. Cookies are allowed by default; visitors can use the "Do Not Sell or Share My Personal Information" link.',
+      'The selected template (opt-out banner) supports CCPA/CPRA (California), VCDPA (Virginia), CPA (Colorado), CTDPA (Connecticut), & UCPA (Utah).',
   },
   {
     value: 'gdpr_us',
     label: 'GDPR & US State Laws',
-    description: 'US visitors get the opt-out banner, everyone else the GDPR banner.',
+    description:
+      'Visitors in the US get the opt-out banner (US State Laws); everyone else gets the opt-in banner (GDPR).',
   },
+];
+
+// Who sees the banner. Keep in step with GEO_TARGETS in server/src/data/bannerContent.js.
+export const GEO_TARGETS = [
+  { value: 'worldwide', label: 'Worldwide' },
+  { value: 'us', label: 'United States' },
+  { value: 'countries', label: 'Select Countries' },
 ];
 
 export const MIN_EXPIRY_DAYS = 1;
