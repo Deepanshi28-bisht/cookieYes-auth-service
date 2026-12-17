@@ -1,6 +1,6 @@
 import axiosClient from './axiosClient';
 
 export const cookiesApi = {
-  getCookies: () => axiosClient.get('/cookies'),
-  createCookie: (payload) => axiosClient.post('/cookies', payload),
+  getCookies: (siteId) => axiosClient.get(`/sites/${siteId}/cookies`),
+  createCookie: (siteId, payload) => axiosClient.post(`/sites/${siteId}/cookies`, payload),
 };

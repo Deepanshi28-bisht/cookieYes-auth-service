@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { Navigate } from 'react-router-dom';
+import { sitesApi } from '../api/sitesApi';
 import { categoriesApi } from '../api/categoriesApi';
 import { cookiesApi } from '../api/cookiesApi';
 import { bannerSettingsApi } from '../api/bannerSettingsApi';
@@ -11,6 +11,9 @@ import LayoutTab from '../components/LayoutTab';
 import ColoursTab from '../components/ColoursTab';
 import ContentTab from '../components/ContentTab';
 import GeneralTab from '../components/GeneralTab';
+import AppHeader from '../components/AppHeader';
+import InstallSnippet from '../components/InstallSnippet';
+import ConsentLogTab from '../components/ConsentLogTab';
 
 const TABS = [
   { value: 'cookie-list', label: 'Cookie List' },
@@ -18,12 +21,14 @@ const TABS = [
   { value: 'colours', label: 'Colours' },
   { value: 'content', label: 'Content' },
   { value: 'general', label: 'General' },
+  { value: 'consent-log', label: 'Consent Log' },
 ];
 
-export default function Dashboard() {
-  const { user, logout } = useAuth();
-  const navigate = useNavigate();
-
+// One site's banner editor. Rendered as <Dashboard key={siteId} siteId={siteId} />,
+// so switching sites gives a fresh component with fresh state.
+export default function Dashboard({ siteId }) {
+  const [site, setSite] = useState(null);
+  const [siteNotFound, setSiteNotFound] = useState(false); // deleted, or not this user's
   const [categories, setCategories] = useState([]);
   const [cookies, setCookies] = useState([]);
   const [isLoadingCategories, setIsLoadingCategories] = useState(true);
@@ -31,26 +36,35 @@ export default function Dashboard() {
   const [activeCategoryId, setActiveCategoryId] = useState(null);
   const [isEditingCategory, setIsEditingCategory] = useState(false);
   const [isAddingCookie, setIsAddingCookie] = useState(false);
-  const [siteIdCopied, setSiteIdCopied] = useState(false);
   const [layout, setLayout] = useState(null); // last published banner layout
   const [colors, setColors] = useState(null); // last published banner colours
   const [content, setContent] = useState(null); // last published banner text
   const [general, setGeneral] = useState(null); // last published consent template, expiry, reload
 
-  // Loads (and, on a brand-new account, seeds) this user's categories from the server.
+  const loadSite = async () => {
+    try {
+      const { data } = await sitesApi.get(siteId);
+      setSite(data.data.site);
+    } catch (err) {
+      if (err.response?.status === 404) setSiteNotFound(true);
+      throw err;
+    }
+  };
+
+  // Loads (and, on a brand-new site, seeds) this site's categories from the server.
   const loadCategories = async () => {
-    const { data } = await categoriesApi.getCategories();
+    const { data } = await categoriesApi.getCategories(siteId);
     setCategories(data.data.categories);
     setActiveCategoryId((current) => current ?? data.data.categories[0]?._id);
   };
 
   const loadCookies = async () => {
-    const { data } = await cookiesApi.getCookies();
+    const { data } = await cookiesApi.getCookies(siteId);
     setCookies(data.data.cookies);
   };
 
   const loadBannerSettings = async () => {
-    const { data } = await bannerSettingsApi.getSettings();
+    const { data } = await bannerSettingsApi.getSettings(siteId);
     setLayout(data.data.layout);
     setColors(data.data.colors);
     setContent(data.data.content);
@@ -59,14 +73,17 @@ export default function Dashboard() {
 
   useEffect(() => {
     // allSettled: a failed banner-settings load shouldn't keep the cookie list from showing.
-    Promise.allSettled([loadCategories(), loadCookies(), loadBannerSettings()]).finally(() => setIsLoadingCategories(false));
+    Promise.allSettled([loadSite(), loadCategories(), loadCookies(), loadBannerSettings()]).finally(() =>
+      setIsLoadingCategories(false)
+    );
+    // siteId never changes for one Dashboard instance (see the key in App.jsx).
   }, []);
 
   const activeCategory = categories.find((category) => category._id === activeCategoryId);
   const activeCategoryCookies = cookies.filter((cookie) => cookie.category === activeCategoryId);
 
   const handleSaveCategory = async (updatedCategory) => {
-    await categoriesApi.updateCategory(updatedCategory._id, {
+    await categoriesApi.updateCategory(siteId, updatedCategory._id, {
       name: updatedCategory.label,
       description: updatedCategory.description,
     });
@@ -75,63 +92,55 @@ export default function Dashboard() {
   };
 
   const handleCreateCookie = async (newCookie) => {
-    await cookiesApi.createCookie(newCookie);
+    await cookiesApi.createCookie(siteId, newCookie);
     await loadCookies(); // re-fetch so the list reflects exactly what the server saved
     setIsAddingCookie(false);
   };
 
   // Throws on failure so the Layout tab can show the server's message.
   const handlePublishLayout = async (newLayout) => {
-    const { data } = await bannerSettingsApi.updateLayout(newLayout);
+    const { data } = await bannerSettingsApi.updateLayout(siteId, newLayout);
     setLayout(data.data.layout);
   };
 
   const handlePublishColors = async (newColors) => {
-    const { data } = await bannerSettingsApi.updateColors(newColors);
+    const { data } = await bannerSettingsApi.updateColors(siteId, newColors);
     setColors(data.data.colors);
   };
 
   // Returns what the server stored, so the Content tab can show the trimmed text.
   const handlePublishContent = async (newContent) => {
-    const { data } = await bannerSettingsApi.updateContent(newContent);
+    const { data } = await bannerSettingsApi.updateContent(siteId, newContent);
     setContent(data.data.content);
     return data.data.content;
   };
 
   const handlePublishGeneral = async (newGeneral) => {
-    const { data } = await bannerSettingsApi.updateGeneral(newGeneral);
+    const { data } = await bannerSettingsApi.updateGeneral(siteId, newGeneral);
     setGeneral(data.data.general);
   };
 
-  const handleLogout = async () => {
-    await logout();
-    navigate('/login');
-  };
-
-  const handleCopySiteId = async () => {
-    await navigator.clipboard.writeText(user.publicId);
-    setSiteIdCopied(true);
-    setTimeout(() => setSiteIdCopied(false), 1500);
-  };
+  // Deleted site, someone else's site id, or a mistyped URL: back to the list.
+  if (siteNotFound) {
+    return <Navigate to="/sites" replace />;
+  }
 
   return (
     <div className="app-shell">
-      <header className="app-header">
-        <div className="logo">
-          <span className="dot" />
-          CookieYes
-        </div>
-        <div className="app-header-user">
-          <span className="auth-subtitle" style={{ margin: 0 }}>
-            {user.name} ({user.email})
-          </span>
-          <button className="btn-secondary" onClick={handleLogout}>
-            Log Out
-          </button>
-        </div>
-      </header>
+      <AppHeader currentSiteId={siteId} />
 
       <main className="cookie-dashboard">
+        {site && (
+          <div className="site-heading">
+            <h1 className="sites-title">{site.name}</h1>
+            {site.status === 'paused' && (
+              <span className="status-pill paused" title="The banner is not shown on this website. Resume it from All websites.">
+                Paused
+              </span>
+            )}
+          </div>
+        )}
+
         <div className="tabs">
           {TABS.map((tab) => (
             <button
@@ -148,18 +157,13 @@ export default function Dashboard() {
           <p className="auth-subtitle">Loading categories...</p>
         ) : activeTab === 'cookie-list' ? (
           <>
+            {site && <InstallSnippet site={site} />}
+
             <div className="toolbar-row">
               <div className="toolbar-row-left">
                 <select className="language-select" defaultValue="en">
                   <option value="en">English [Default]</option>
                 </select>
-                <div className="site-id-box">
-                  <span className="site-id-label">Site ID</span>
-                  <code className="site-id-value">{user.publicId}</code>
-                  <button className="icon-button" title="Copy site ID" aria-label="Copy site ID" onClick={handleCopySiteId}>
-                    {siteIdCopied ? '✓' : '⧉'}
-                  </button>
-                </div>
               </div>
               <button className="btn-secondary" disabled title="Nothing to publish yet">
                 Publish changes
@@ -232,6 +236,8 @@ export default function Dashboard() {
               </section>
             </div>
           </>
+        ) : activeTab === 'consent-log' ? (
+          <ConsentLogTab siteId={siteId} site={site} />
         ) : !layout || !colors || !content || !general ? (
           <p className="auth-subtitle">Could not load the banner settings. Refresh the page to try again.</p>
         ) : activeTab === 'layout' ? (

@@ -1,11 +1,13 @@
 import axiosClient from './axiosClient';
 
+const base = (siteId) => `/sites/${siteId}/banner-settings`;
+
 export const bannerSettingsApi = {
   // { layout, colors, content, general }
-  getSettings: () => axiosClient.get('/banner-settings'),
-  getLayout: () => axiosClient.get('/banner-settings/layout'),
-  updateLayout: (layout) => axiosClient.put('/banner-settings/layout', layout),
-  updateColors: (colors) => axiosClient.put('/banner-settings/colors', colors),
-  updateContent: (content) => axiosClient.put('/banner-settings/content', content),
-  updateGeneral: (general) => axiosClient.put('/banner-settings/general', general),
+  getSettings: (siteId) => axiosClient.get(base(siteId)),
+  getLayout: (siteId) => axiosClient.get(`${base(siteId)}/layout`),
+  updateLayout: (siteId, layout) => axiosClient.put(`${base(siteId)}/layout`, layout),
+  updateColors: (siteId, colors) => axiosClient.put(`${base(siteId)}/colors`, colors),
+  updateContent: (siteId, content) => axiosClient.put(`${base(siteId)}/content`, content),
+  updateGeneral: (siteId, general) => axiosClient.put(`${base(siteId)}/general`, general),
 };

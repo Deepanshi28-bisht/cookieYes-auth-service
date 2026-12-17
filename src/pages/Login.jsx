@@ -24,7 +24,7 @@ export default function Login() {
 
     try {
       await login(form);
-      navigate('/dashboard');
+      navigate('/sites');
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {

@@ -24,7 +24,7 @@ export default function Register() {
 
     try {
       await register(form);
-      navigate('/dashboard');
+      navigate('/sites');
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {
