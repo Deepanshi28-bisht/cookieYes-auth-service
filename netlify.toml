@@ -1,0 +1,16 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+# Send dashboard API calls to the Render backend
+[[redirects]]
+  from = "/api/*"
+  to = "https://cookieyes-auth-service-backend.onrender.com/api/:splat"
+  status = 200
+  force = true
+
+# React Router: every other page loads index.html
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
