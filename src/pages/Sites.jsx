@@ -112,11 +112,24 @@ export default function Sites() {
             {sites.map((site) => (
               <li key={site.id} className={`site-card ${site.status === 'paused' ? 'paused' : ''}`}>
                 <Link to={`/sites/${site.id}`} className="site-card-main">
-                  <span className="site-card-name">{site.name}</span>
-                  <span className="site-card-domain">{site.domain || 'No domain set'}</span>
-                  <span className="site-card-meta">
-                    <span className={`status-pill ${site.status}`}>{site.status === 'paused' ? 'Paused' : 'Active'}</span>
-                    Site ID <code>{site.publicId}</code> · Added {formatDate(site.createdAt)}
+                  <span className="site-avatar" aria-hidden="true">
+                    {(site.name || site.domain || '?').charAt(0).toUpperCase()}
+                  </span>
+                  <span className="site-card-text">
+                    <span className="site-card-title">
+                      <span className="site-card-name">{site.name}</span>
+                      <span className={`status-pill ${site.status}`}>{site.status === 'paused' ? 'Paused' : 'Active'}</span>
+                    </span>
+                    {/* The name defaults to the domain: only show the domain when it adds something. */}
+                    {site.domain !== site.name && (
+                      <span className="site-card-domain">{site.domain || 'No domain set'}</span>
+                    )}
+                    <span className="site-card-meta">
+                      <span className="site-card-meta-item">
+                        Site ID <code className="site-id-chip">{site.publicId}</code>
+                      </span>
+                      <span className="site-card-meta-item">Added {formatDate(site.createdAt)}</span>
+                    </span>
                   </span>
                 </Link>
                 <div className="site-card-actions">

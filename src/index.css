@@ -1794,63 +1794,161 @@ textarea:focus {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 20px;
   flex-wrap: wrap;
-  padding: 16px 20px;
+  padding: 20px 24px;
   border: 1px solid var(--color-border);
-  border-radius: 12px;
+  border-radius: 14px;
   background: #fff;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .site-card:hover {
   border-color: var(--color-primary);
+  box-shadow: 0 6px 20px rgba(16, 40, 34, 0.08);
 }
 
 .site-card.paused {
-  background: #f9fafa;
+  background: #fafbfb;
 }
 
+/* The clickable left part: one link, so it must not inherit the global
+   link styles (size, weight, colour, underline on hover). */
 .site-card-main {
-  display: grid;
-  gap: 3px;
+  flex: 1 1 340px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
   min-width: 0;
   color: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  text-decoration: none;
+  border-radius: 10px;
+}
+
+.site-card-main:hover {
   text-decoration: none;
 }
 
-.site-card-name {
-  font-size: 16px;
+.site-card-main:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 4px;
+}
+
+.site-avatar {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-primary-light);
+  color: var(--color-primary-dark);
+  font-size: 20px;
   font-weight: 700;
+}
+
+.site-card.paused .site-avatar {
+  background: #eef1f0;
+  color: var(--color-text-muted);
+}
+
+.site-card-text {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.site-card-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.site-card-name {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--color-text);
+  overflow-wrap: anywhere;
+  transition: color 0.15s ease;
+}
+
+.site-card-main:hover .site-card-name {
+  color: var(--color-primary-dark);
 }
 
 .site-card-domain {
   font-size: 14px;
-  color: var(--color-primary-dark);
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
 }
 
 .site-card-meta {
   display: flex;
   align-items: center;
-  gap: 8px;
   flex-wrap: wrap;
-  font-size: 12.5px;
+  gap: 6px 20px;
+  font-size: 13px;
   color: var(--color-text-muted);
+}
+
+.site-card-meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.site-id-chip {
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #f1f5f4;
+  border: 1px solid var(--color-border);
+  color: var(--color-text);
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  letter-spacing: 0.02em;
 }
 
 .site-card-actions {
   display: flex;
-  gap: 8px;
+  align-items: center;
+  gap: 10px;
   flex-wrap: wrap;
 }
 
 .site-card-actions .btn-secondary {
   text-decoration: none;
+  color: var(--color-text);
 }
 
 .site-card-actions button,
 .site-card-actions a {
-  padding: 8px 14px;
+  padding: 9px 16px;
   font-size: 13.5px;
+  line-height: 1.2;
+}
+
+@media (max-width: 640px) {
+  .site-card {
+    padding: 18px;
+  }
+
+  .site-card-actions {
+    width: 100%;
+    padding-top: 14px;
+    border-top: 1px solid var(--color-border);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-card,
+  .site-card-name {
+    transition: none;
+  }
 }
 
 .status-pill {
