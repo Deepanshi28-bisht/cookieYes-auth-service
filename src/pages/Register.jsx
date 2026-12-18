@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import AuthLayout from '../components/AuthLayout';
 import Alert from '../components/Alert';
+import PasswordInput from '../components/PasswordInput';
 import { useAuth } from '../context/AuthContext';
 import { getErrorMessage } from '../utils/getErrorMessage';
 
@@ -56,6 +57,7 @@ export default function Register() {
             id="name"
             name="name"
             placeholder="Jane Doe"
+            maxLength={80}
             value={form.name}
             onChange={handleChange}
             required
@@ -77,14 +79,15 @@ export default function Register() {
 
         <div className="form-group">
           <label htmlFor="password">Password</label>
-          <input
-            type="password"
+          <PasswordInput
             id="password"
             name="password"
             placeholder="At least 8 characters"
             value={form.password}
             onChange={handleChange}
             minLength={8}
+            maxLength={128}
+            autoComplete="new-password"
             required
           />
         </div>

@@ -1,20 +1,34 @@
-// Keeps the in-memory access token in one place so the axios interceptor
-// and AuthContext don't fight over where it lives. Persisted to
-// localStorage only so a page refresh doesn't immediately log the user out
-// (the refresh-token cookie is the real source of truth for the session).
-const STORAGE_KEY = 'cookieyes_access_token';
+// Keeps the access token in memory only. It is never written to
+// localStorage, so a script injected into the page (XSS) can't read it from
+// there. A page refresh doesn't log the user out: on startup /auth/me gets a
+// 401, and the axios interceptor gets a new token from the httpOnly
+// refresh-token cookie, which JavaScript can't read at all.
+let accessToken = null;
 
-let accessToken = localStorage.getItem(STORAGE_KEY) || null;
+// Older versions stored the token in localStorage; remove that copy.
+try {
+  localStorage.removeItem('cookieyes_access_token');
+} catch {
+  // Storage can be blocked (private mode, sandboxed frames) — nothing to clean.
+}
 
 export function getAccessToken() {
   return accessToken;
 }
 
 export function setAccessToken(token) {
-  accessToken = token;
-  if (token) {
-    localStorage.setItem(STORAGE_KEY, token);
-  } else {
-    localStorage.removeItem(STORAGE_KEY);
-  }
+  accessToken = token || null;
+}
+
+// AuthContext registers a callback here; the axios interceptor calls it when
+// the refresh token is rejected (session ended, expired or logged out
+// elsewhere), so the app can send the user to the login page.
+let sessionEndedHandler = null;
+
+export function onSessionEnded(handler) {
+  sessionEndedHandler = handler;
+}
+
+export function notifySessionEnded() {
+  if (sessionEndedHandler) sessionEndedHandler();
 }

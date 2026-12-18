@@ -3,7 +3,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import { sitesApi } from '../api/sitesApi';
 import { getErrorMessage } from '../utils/getErrorMessage';
 import AppHeader from '../components/AppHeader';
-import AddSiteModal from '../components/AddSiteModal';
+import SiteModal from '../components/SiteModal';
+import DeleteSiteModal from '../components/DeleteSiteModal';
 import Alert from '../components/Alert';
 import Loader from '../components/Loader';
 
@@ -16,15 +17,22 @@ export default function Sites() {
   const [sites, setSites] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
+  const [loadFailed, setLoadFailed] = useState(false); // the list itself couldn't be loaded
   const [isAdding, setIsAdding] = useState(false);
-  const [busyId, setBusyId] = useState(null); // site with a pause/delete in flight
+  const [editingSite, setEditingSite] = useState(null);
+  const [deletingSite, setDeletingSite] = useState(null);
+  const [busyId, setBusyId] = useState(null); // site with a pause/resume in flight
 
   const loadSites = async () => {
+    setIsLoading(true);
+    setError('');
+    setLoadFailed(false);
     try {
       const { data } = await sitesApi.list();
       setSites(data?.data?.sites ?? []);
     } catch (err) {
       setError(getErrorMessage(err));
+      setLoadFailed(true);
     } finally {
       setIsLoading(false);
     }
@@ -55,22 +63,15 @@ export default function Sites() {
     }
   };
 
-  const handleDelete = async (site) => {
-    const ok = window.confirm(
-      `Delete ${site.name}?\n\nIts categories, cookies and banner settings are deleted too, and the banner stops showing on ${site.domain || 'the website'}. This can't be undone.`
-    );
-    if (!ok) return;
+  const handleEdited = (updated) => {
+    setEditingSite(null);
+    setSites((current) => current.map((s) => (s.id === updated.id ? updated : s)));
+  };
 
-    setError('');
-    setBusyId(site.id);
-    try {
-      await sitesApi.remove(site.id);
-      setSites((current) => current.filter((s) => s.id !== site.id));
-    } catch (err) {
-      setError(getErrorMessage(err));
-    } finally {
-      setBusyId(null);
-    }
+  const handleDeleted = () => {
+    const id = deletingSite.id;
+    setDeletingSite(null);
+    setSites((current) => current.filter((s) => s.id !== id));
   };
 
   return (
@@ -90,7 +91,7 @@ export default function Sites() {
               Each website gets its own Site ID and its own consent banner.
             </p>
           </div>
-          {sites.length > 0 && (
+          {sites.length > 0 && !loadFailed && (
             <button className="btn-blue" onClick={() => setIsAdding(true)}>
               + Add website
             </button>
@@ -99,7 +100,16 @@ export default function Sites() {
 
         <Alert message={error} />
 
-        {sites.length === 0 ? (
+        {loadFailed ? (
+          // Not "Add your first website": the sites exist, we just couldn't load them.
+          <div className="sites-empty">
+            <h2>We couldn't load your websites</h2>
+            <p>Check your connection and try again.</p>
+            <button className="btn-blue" onClick={loadSites}>
+              Try again
+            </button>
+          </div>
+        ) : sites.length === 0 ? (
           <div className="sites-empty">
             <h2>Add your first website</h2>
             <p>Enter its address and we'll create a Site ID and a banner for it.</p>
@@ -136,10 +146,13 @@ export default function Sites() {
                   <Link to={`/sites/${site.id}`} className="btn-secondary">
                     Edit banner
                   </Link>
+                  <button className="btn-outline" onClick={() => setEditingSite(site)}>
+                    Edit
+                  </button>
                   <button className="btn-outline" disabled={busyId === site.id} onClick={() => handleToggleStatus(site)}>
                     {site.status === 'paused' ? 'Resume' : 'Pause'}
                   </button>
-                  <button className="btn-danger" disabled={busyId === site.id} onClick={() => handleDelete(site)}>
+                  <button className="btn-danger" disabled={busyId === site.id} onClick={() => setDeletingSite(site)}>
                     Delete
                   </button>
                 </div>
@@ -150,7 +163,11 @@ export default function Sites() {
       </main>
       )}
 
-      {isAdding && <AddSiteModal onCancel={() => setIsAdding(false)} onCreated={handleCreated} />}
+      {isAdding && <SiteModal onCancel={() => setIsAdding(false)} onSaved={handleCreated} />}
+      {editingSite && <SiteModal site={editingSite} onCancel={() => setEditingSite(null)} onSaved={handleEdited} />}
+      {deletingSite && (
+        <DeleteSiteModal site={deletingSite} onCancel={() => setDeletingSite(null)} onDeleted={handleDeleted} />
+      )}
     </div>
   );
 }

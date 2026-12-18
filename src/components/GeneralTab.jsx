@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import BannerPreview from './BannerPreview';
 import { CONSENT_TEMPLATES, GEO_TARGETS, MIN_EXPIRY_DAYS, MAX_EXPIRY_DAYS } from '../data/bannerContent';
 import { COUNTRIES, countryName } from '../data/countries';
@@ -19,7 +19,7 @@ const escapeHtml = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').r
 
 const sameCountries = (a, b) => a.length === b.length && [...a].sort().join() === [...b].sort().join();
 
-export default function GeneralTab({ publishedGeneral, layout, colors, content, categories, cookies, onPublish }) {
+export default function GeneralTab({ publishedGeneral, layout, colors, content, categories, cookies, onPublish, onDirtyChange }) {
   // consentExpiryDays is kept as typed text while editing, so the box can be cleared.
   const [draft, setDraft] = useState({
     ...publishedGeneral,
@@ -49,6 +49,10 @@ export default function GeneralTab({ publishedGeneral, layout, colors, content, 
     draft.showBanner !== publishedGeneral.showBanner ||
     expiryDays !== publishedGeneral.consentExpiryDays ||
     draft.reloadOnConsent !== publishedGeneral.reloadOnConsent;
+
+  useEffect(() => {
+    onDirtyChange?.(hasChanges);
+  }, [hasChanges, onDirtyChange]);
 
   const dnsSnippet = `<a href='javascript:void(0)' onclick='revisitCkyConsent()'>${escapeHtml(content?.optOut?.linkLabel ?? '')}</a>`;
 

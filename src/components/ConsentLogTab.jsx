@@ -5,6 +5,8 @@ import Alert from './Alert';
 import Loader from './Loader';
 
 const PAGE_SIZE = 20;
+// While the tab is open, fetch the current page again this often.
+const AUTO_REFRESH_MS = 30000;
 
 const STATUSES = [
   { value: 'accepted', label: 'Accepted' },
@@ -69,6 +71,10 @@ export default function ConsentLogTab({ siteId, site }) {
   const [error, setError] = useState('');
   const [expandedId, setExpandedId] = useState(null);
   const [isExporting, setIsExporting] = useState(false);
+  // Bumped by the Refresh button and the timer. Not part of queryKey, so a
+  // refresh swaps the rows in place instead of dimming the table as "loading".
+  const [refreshCount, setRefreshCount] = useState(0);
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
   const query = {
     page,
@@ -94,11 +100,29 @@ export default function ConsentLogTab({ siteId, site }) {
       })
       .catch((err) => {
         if (!cancelled) setError(getErrorMessage(err));
+      })
+      .finally(() => {
+        if (!cancelled) setIsRefreshing(false);
       });
     return () => {
       cancelled = true;
     };
-  }, [siteId, queryKey]);
+  }, [siteId, queryKey, refreshCount]);
+
+  // New consents show up without leaving the tab. Skipped while the browser
+  // tab is in the background, so an idle dashboard doesn't keep polling.
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') setRefreshCount((n) => n + 1);
+    }, AUTO_REFRESH_MS);
+    return () => clearInterval(timer);
+  }, []);
+
+  const handleRefresh = () => {
+    setError('');
+    setIsRefreshing(true);
+    setRefreshCount((n) => n + 1);
+  };
 
   // Any filter change starts again from page 1.
   const updateFilters = (changes) => {
@@ -151,9 +175,14 @@ export default function ConsentLogTab({ siteId, site }) {
           <h2>Consent Log</h2>
           <p>Every choice visitors made on the banner of {site?.domain || site?.name || 'this website'}. IP addresses are stored anonymised.</p>
         </div>
-        <button className="btn-secondary" onClick={handleExport} disabled={isExporting || summary.total === 0}>
-          {isExporting ? 'Exporting…' : 'Export CSV'}
-        </button>
+        <div className="consent-log-actions">
+          <button className="btn-outline" onClick={handleRefresh} disabled={isRefreshing}>
+            {isRefreshing ? 'Refreshing…' : 'Refresh'}
+          </button>
+          <button className="btn-secondary" onClick={handleExport} disabled={isExporting || summary.total === 0}>
+            {isExporting ? 'Exporting…' : 'Export CSV'}
+          </button>
+        </div>
       </div>
 
       {/* Totals for the current date range and search; click one to filter by it. */}

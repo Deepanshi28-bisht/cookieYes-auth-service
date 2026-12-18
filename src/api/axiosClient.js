@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { getAccessToken, setAccessToken } from './tokenStore';
+import { getAccessToken, setAccessToken, notifySessionEnded } from './tokenStore';
 
 const axiosClient = axios.create({
   baseURL: '/api',
@@ -54,6 +54,11 @@ axiosClient.interceptors.response.use(
       return axiosClient(config);
     } catch (refreshError) {
       setAccessToken(null);
+      // The server answered "no" to the refresh cookie: the session is over
+      // (expired, logged out, or password reset). Tell AuthContext, which
+      // sends the user to the login page. A network error isn't that — the
+      // server may just be waking up — so it's passed on as a normal error.
+      if (refreshError.response?.status === 401) notifySessionEnded();
       return Promise.reject(refreshError);
     }
   }

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import BannerPreview from './BannerPreview';
 import { getErrorMessage } from '../utils/getErrorMessage';
 
@@ -33,7 +33,7 @@ const DEVICES = [
   { value: 'mobile', label: 'Mobile', icon: '▯' },
 ];
 
-export default function LayoutTab({ publishedLayout, colors, content, general, categories, cookies, onPublish }) {
+export default function LayoutTab({ publishedLayout, colors, content, general, categories, cookies, onPublish, onDirtyChange }) {
   const [draft, setDraft] = useState(publishedLayout);
   const [device, setDevice] = useState('desktop');
   const [isPublishing, setIsPublishing] = useState(false);
@@ -41,6 +41,10 @@ export default function LayoutTab({ publishedLayout, colors, content, general, c
 
   const hasChanges = Object.keys(draft).some((key) => draft[key] !== publishedLayout[key]);
   const positions = POSITIONS_BY_TYPE[draft.noticeType] ?? []; // unknown type: no positions to pick
+
+  useEffect(() => {
+    onDirtyChange?.(hasChanges);
+  }, [hasChanges, onDirtyChange]);
 
   const update = (changes) => {
     setMessage(null);

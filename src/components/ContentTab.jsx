@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import BannerPreview from './BannerPreview';
 import { TEXT_LIMITS, findContentError } from '../data/bannerContent';
 import { getErrorMessage } from '../utils/getErrorMessage';
@@ -24,7 +24,7 @@ const NOTICE_BUTTONS = [
   { key: 'customise', label: '"Customise" button' },
 ];
 
-export default function ContentTab({ publishedContent, layout, colors, general, categories, cookies, onPublish }) {
+export default function ContentTab({ publishedContent, layout, colors, general, categories, cookies, onPublish, onDirtyChange }) {
   const [draft, setDraft] = useState(publishedContent);
   const [openSection, setOpenSection] = useState('notice');
   const [device, setDevice] = useState('desktop');
@@ -33,6 +33,11 @@ export default function ContentTab({ publishedContent, layout, colors, general, 
 
   const hasChanges = JSON.stringify(draft) !== JSON.stringify(publishedContent);
   const error = findContentError(draft);
+
+  // Lets the Dashboard warn before unpublished edits are thrown away.
+  useEffect(() => {
+    onDirtyChange?.(hasChanges);
+  }, [hasChanges, onDirtyChange]);
   const usesUsTemplate = general?.consentTemplate !== 'gdpr';
   // Sections may be missing in what the server sent (e.g. an older server).
   const notice = draft.notice ?? {};
@@ -259,7 +264,16 @@ export default function ContentTab({ publishedContent, layout, colors, general, 
         </section>
 
         {message && <div className={`alert ${message.type}`}>{message.text}</div>}
-        {hasChanges && error && <div className="alert error">{error}</div>}
+        {hasChanges && error && (
+          <div className="alert error">
+            {error.message}
+            {openSection !== error.section && (
+              <button type="button" className="link-button alert-action" onClick={() => setOpenSection(error.section)}>
+                Show me
+              </button>
+            )}
+          </div>
+        )}
 
         <button className="btn-publish" onClick={handlePublish} disabled={!hasChanges || !!error || isPublishing}>
           {isPublishing ? 'Publishing...' : 'Publish Changes'}

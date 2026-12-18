@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import AuthLayout from '../components/AuthLayout';
 import Alert from '../components/Alert';
+import PasswordInput from '../components/PasswordInput';
 import { authApi } from '../api/authApi';
 import { getErrorMessage } from '../utils/getErrorMessage';
 
@@ -59,8 +60,7 @@ export default function ResetPassword() {
           <form onSubmit={handleSubmit}>
             <div className="form-group">
               <label htmlFor="password">New password</label>
-              <input
-                type="password"
+              <PasswordInput
                 id="password"
                 name="password"
                 placeholder="At least 8 characters"
@@ -73,8 +73,7 @@ export default function ResetPassword() {
 
             <div className="form-group">
               <label htmlFor="confirmPassword">Confirm new password</label>
-              <input
-                type="password"
+              <PasswordInput
                 id="confirmPassword"
                 name="confirmPassword"
                 placeholder="Re-enter password"

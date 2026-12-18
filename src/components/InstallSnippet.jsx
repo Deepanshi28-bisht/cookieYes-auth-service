@@ -29,7 +29,10 @@ export default function InstallSnippet({ site }) {
       <div className="install-snippet-head">
         <div>
           <h3>Install the banner on {site.domain || site.name}</h3>
-          <p>Paste this into the &lt;head&gt; of every page of your website.</p>
+          <p>
+            Paste this into the &lt;head&gt; of every page, <strong>above every other script</strong>, so it can hold
+            back tracking scripts until the visitor agrees.
+          </p>
         </div>
         <div className="site-id-box">
           <span className="site-id-label">Site ID</span>
@@ -50,6 +53,29 @@ export default function InstallSnippet({ site }) {
           {copied === 'snippet' ? 'Copied' : 'Copy code'}
         </button>
       </div>
+      <details className="install-help">
+        <summary>How scripts are held back until consent</summary>
+        <ol>
+          <li>
+            <strong>Tag a script with its category</strong> (most reliable). Change{' '}
+            <code>{'<script src="https://www.googletagmanager.com/gtag/js">'}</code> to{' '}
+            <code>{'<script type="text/plain" data-cky-category="analytics" src="https://www.googletagmanager.com/gtag/js">'}</code>
+            . The banner runs it only once the visitor accepts that category. Inline scripts work the same way.
+          </li>
+          <li>
+            <strong>Script URL Pattern</strong>: scripts added to the page later (by a tag manager or another
+            script) whose address contains a cookie's pattern are held back too, until its category is accepted.
+          </li>
+          <li>
+            <strong>On reject</strong>, the banner deletes the listed cookies of the refused categories. A Cookie ID
+            ending in <code>*</code> (like <code>_ga_*</code>) matches every cookie that starts with it.
+          </li>
+          <li>
+            Your own code can read the choice with <code>window.ckyConsent</code> and listen for the{' '}
+            <code>cookieyes_consent_update</code> event.
+          </li>
+        </ol>
+      </details>
     </div>
   );
 }

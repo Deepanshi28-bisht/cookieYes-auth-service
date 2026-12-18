@@ -2,11 +2,12 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import AuthLayout from '../components/AuthLayout';
 import Alert from '../components/Alert';
+import PasswordInput from '../components/PasswordInput';
 import { useAuth } from '../context/AuthContext';
 import { getErrorMessage } from '../utils/getErrorMessage';
 
 export default function Login() {
-  const { login } = useAuth();
+  const { login, sessionEnded } = useAuth();
   const navigate = useNavigate();
 
   const [form, setForm] = useState({ email: '', password: '' });
@@ -46,6 +47,8 @@ export default function Login() {
         </>
       }
     >
+      {/* Sent here because the session ended (expired, or logged out / password changed elsewhere). */}
+      {sessionEnded && !error && <Alert type="info" message="Your session has ended. Please log in again." />}
       <Alert message={error} />
 
       <form onSubmit={handleSubmit}>
@@ -64,8 +67,7 @@ export default function Login() {
 
         <div className="form-group">
           <label htmlFor="password">Password</label>
-          <input
-            type="password"
+          <PasswordInput
             id="password"
             name="password"
             placeholder="••••••••"

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import BannerPreview from './BannerPreview';
 import { COLOR_SECTIONS, THEME_PRESETS } from '../data/colorThemes';
 import { getErrorMessage } from '../utils/getErrorMessage';
@@ -20,7 +20,7 @@ const PREVIEW_VIEW = { notice: 'notice', preference: 'preferences', revisit: 're
 
 const HEX = /^#[0-9a-f]{6}$/i;
 
-export default function ColoursTab({ publishedColors, layout, content, general, categories, cookies, onPublish }) {
+export default function ColoursTab({ publishedColors, layout, content, general, categories, cookies, onPublish, onDirtyChange }) {
   const [draft, setDraft] = useState(publishedColors);
   const [openSection, setOpenSection] = useState(null); // 'notice' | 'preference' | 'revisit'
   const [device, setDevice] = useState('desktop');
@@ -32,6 +32,10 @@ export default function ColoursTab({ publishedColors, layout, content, general, 
     COLOR_SECTIONS.some(({ key }) =>
       Object.keys(draft[key] ?? {}).some((field) => draft[key][field] !== publishedColors[key]?.[field])
     );
+
+  useEffect(() => {
+    onDirtyChange?.(hasChanges);
+  }, [hasChanges, onDirtyChange]);
 
   const handleThemeChange = (theme) => {
     setMessage(null);
@@ -45,13 +49,15 @@ export default function ColoursTab({ publishedColors, layout, content, general, 
     }
   };
 
-  // Editing any single colour makes it a custom theme.
+  // Editing any single colour makes it a custom theme. Stored lowercase, as
+  // the server saves it — otherwise "#ABCDEF" vs "#abcdef" would look like an
+  // unpublished change forever.
   const handleColorChange = (section, field, value) => {
     setMessage(null);
     setDraft((current) => ({
       ...current,
       theme: 'custom',
-      [section]: { ...current[section], [field]: value },
+      [section]: { ...current[section], [field]: value.toLowerCase() },
     }));
   };
 

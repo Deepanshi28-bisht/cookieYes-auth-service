@@ -2304,3 +2304,159 @@ textarea:focus {
   display: flex;
   flex-direction: column;
 }
+
+/* --- Added with the QA fixes --- */
+
+.alert.info {
+  background: #eef3fd;
+  color: #24448f;
+}
+
+/* Password field with a Show/Hide button inside it */
+.password-input {
+  position: relative;
+}
+
+.password-input input {
+  padding-right: 64px;
+}
+
+.password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  color: #2454e0;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 6px;
+}
+
+/* Dropdown inside modal forms (cookie category) */
+.form-select {
+  width: 100%;
+  padding: 10px 12px;
+  font-size: 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: #fff;
+}
+
+/* Visible keyboard focus inside dialogs */
+.modal-box :focus-visible {
+  outline: 2px solid #2454e0;
+  outline-offset: 2px;
+}
+
+/* Delete website dialog */
+.delete-list {
+  margin: 6px 0 12px;
+  padding-left: 20px;
+  line-height: 1.7;
+}
+
+.delete-export {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 14px;
+  margin: 14px 0 18px;
+  border-radius: var(--radius);
+  background: #f9fafa;
+  border: 1px solid var(--color-border);
+  font-size: 14px;
+}
+
+.btn-danger-solid {
+  padding: 10px 20px;
+  background: var(--color-error);
+  color: #fff;
+  border: 1px solid var(--color-error);
+  border-radius: var(--radius);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-danger-solid:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-small {
+  padding: 5px 12px;
+  font-size: 13px;
+}
+
+/* Dot on a tab with unpublished changes */
+.tab-dirty {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: #e8a317;
+  vertical-align: middle;
+}
+
+/* Cookie table: Edit / Delete per row */
+.table-scroll {
+  overflow-x: auto;
+}
+
+.row-actions {
+  white-space: nowrap;
+  text-align: right;
+}
+
+.row-actions .link-button + .link-button {
+  margin-left: 14px;
+}
+
+.link-button.danger {
+  color: var(--color-error);
+}
+
+.cookie-list-hint {
+  margin: 0 0 14px;
+}
+
+.consent-log-actions {
+  display: flex;
+  gap: 10px;
+}
+
+/* "How scripts are held back" under the install code */
+.install-help {
+  margin-top: 12px;
+  font-size: 13.5px;
+}
+
+.install-help summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #2454e0;
+}
+
+.install-help ol {
+  margin: 10px 0 0;
+  padding-left: 20px;
+  line-height: 1.6;
+}
+
+.install-help li + li {
+  margin-top: 6px;
+}
+
+.install-help code {
+  overflow-wrap: anywhere;
+}
+
+.alert-action {
+  margin-left: 6px;
+}

@@ -17,6 +17,46 @@ export const TEXT_LIMITS = {
   revisit: { hoverText: 60 },
 };
 
+// Names used in error messages, so "can't be empty" says which box.
+export const SECTION_LABELS = {
+  notice: 'Cookie Notice',
+  preference: 'Preference Centre',
+  cookieList: 'Cookie List',
+  optOut: 'Do Not Sell (US State Laws)',
+  revisit: 'Revisit Consent Button',
+};
+const FIELD_LABELS = {
+  notice: {
+    title: 'Title',
+    message: 'Message',
+    privacyLinkText: 'Privacy policy link text',
+    privacyLinkUrl: 'Privacy policy URL',
+    acceptLabel: '"Accept All" button label',
+    rejectLabel: '"Reject All" button label',
+    customiseLabel: '"Customise" button label',
+  },
+  preference: {
+    title: 'Title',
+    overview: 'Privacy overview',
+    saveLabel: '"Save My Preferences" button',
+    showMoreLabel: '"Show more" link',
+    showLessLabel: '"Show less" link',
+  },
+  cookieList: {
+    cookieHeading: '"Cookie" heading',
+    durationHeading: '"Duration" heading',
+    descriptionHeading: '"Description" heading',
+    emptyText: 'Text when a category has no cookies',
+  },
+  optOut: {
+    linkLabel: '"Do Not Sell" link and checkbox',
+    title: 'Opt-out dialog title',
+    description: 'Opt-out dialog description',
+    cancelLabel: '"Cancel" button',
+  },
+  revisit: { hoverText: 'Text on hover' },
+};
+
 export const HTTP_URL = /^https?:\/\/[^\s<>"']+$/i;
 
 export const CONSENT_TEMPLATES = [
@@ -50,20 +90,25 @@ export const GEO_TARGETS = [
 export const MIN_EXPIRY_DAYS = 1;
 export const MAX_EXPIRY_DAYS = 3650;
 
-// Returns the first problem with a content draft, or null if it can be published.
+// Returns the first problem with a content draft as
+// { section, message } — section is the key of the part of the form to open —
+// or null if it can be published.
 export function findContentError(content) {
+  const where = (section, key) => `"${FIELD_LABELS[section][key]}" in ${SECTION_LABELS[section]}`;
   for (const [section, fields] of Object.entries(TEXT_LIMITS)) {
     for (const [key, max] of Object.entries(fields)) {
       const value = (content?.[section]?.[key] ?? '').trim();
-      if (!value) return `Some text is empty — every label and message needs some text.`;
-      if (value.length > max) return `One of the texts is too long (at most ${max} characters).`;
+      if (!value) return { section, message: `${where(section, key)} can't be empty.` };
+      if (value.length > max) return { section, message: `${where(section, key)} is too long (at most ${max} characters).` };
     }
   }
   const url = (content?.notice?.privacyLinkUrl ?? '').trim();
-  if (url && !HTTP_URL.test(url)) return 'The privacy policy URL must start with http:// or https://';
+  if (url && !HTTP_URL.test(url)) {
+    return { section: 'notice', message: `${where('notice', 'privacyLinkUrl')} must start with http:// or https://` };
+  }
   const { acceptEnabled, rejectEnabled, customiseEnabled, closeButton } = content?.notice ?? {};
   if (!acceptEnabled && !rejectEnabled && !customiseEnabled && !closeButton) {
-    return 'Keep at least one cookie notice button (or the close [X] button) enabled.';
+    return { section: 'notice', message: 'Keep at least one Cookie Notice button (or the close [X] button) turned on.' };
   }
   return null;
 }

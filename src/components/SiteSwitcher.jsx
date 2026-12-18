@@ -5,7 +5,7 @@ import { sitesApi } from '../api/sitesApi';
 // Dropdown in the header that jumps between this account's sites.
 // The current site comes from the URL (/sites/:siteId), so switching is
 // just a navigation — Dashboard remounts and loads the other site's data.
-export default function SiteSwitcher({ currentSiteId }) {
+export default function SiteSwitcher({ currentSiteId, confirmLeave = () => true }) {
   const navigate = useNavigate();
   const [sites, setSites] = useState([]);
 
@@ -22,7 +22,13 @@ export default function SiteSwitcher({ currentSiteId }) {
   return (
     <label className="site-switcher">
       <span className="visually-hidden">Website</span>
-      <select value={currentSiteId} onChange={(e) => navigate(`/sites/${e.target.value}`)}>
+      {/* Controlled by the URL: if the user cancels, the select stays on this site. */}
+      <select
+        value={currentSiteId}
+        onChange={(e) => {
+          if (confirmLeave()) navigate(`/sites/${e.target.value}`);
+        }}
+      >
         {sites.map((site) => (
           <option key={site.id} value={site.id}>
             {site.name}
