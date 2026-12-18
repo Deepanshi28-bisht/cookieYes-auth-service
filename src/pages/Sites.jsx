@@ -5,6 +5,7 @@ import { getErrorMessage } from '../utils/getErrorMessage';
 import AppHeader from '../components/AppHeader';
 import AddSiteModal from '../components/AddSiteModal';
 import Alert from '../components/Alert';
+import Loader from '../components/Loader';
 
 const formatDate = (iso) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -76,6 +77,11 @@ export default function Sites() {
     <div className="app-shell">
       <AppHeader />
 
+      {isLoading ? (
+        <main className="cookie-dashboard page-loading">
+          <Loader label="Loading your websites…" />
+        </main>
+      ) : (
       <main className="cookie-dashboard">
         <div className="sites-head">
           <div>
@@ -93,9 +99,7 @@ export default function Sites() {
 
         <Alert message={error} />
 
-        {isLoading ? (
-          <p className="auth-subtitle">Loading websites...</p>
-        ) : sites.length === 0 ? (
+        {sites.length === 0 ? (
           <div className="sites-empty">
             <h2>Add your first website</h2>
             <p>Enter its address and we'll create a Site ID and a banner for it.</p>
@@ -131,6 +135,7 @@ export default function Sites() {
           </ul>
         )}
       </main>
+      )}
 
       {isAdding && <AddSiteModal onCancel={() => setIsAdding(false)} onCreated={handleCreated} />}
     </div>

@@ -1,11 +1,12 @@
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import Loader from './Loader';
 
 export default function ProtectedRoute({ children }) {
   const { isAuthenticated, isLoading } = useAuth();
 
   if (isLoading) {
-    return <p style={{ textAlign: 'center', marginTop: '40px' }}>Loading...</p>;
+    return <Loader label="Checking your session…" fullPage />;
   }
 
   if (!isAuthenticated) {

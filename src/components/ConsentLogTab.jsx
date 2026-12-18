@@ -2,6 +2,7 @@ import { Fragment, useEffect, useState } from 'react';
 import { consentLogsApi } from '../api/consentLogsApi';
 import { getErrorMessage } from '../utils/getErrorMessage';
 import Alert from './Alert';
+import Loader from './Loader';
 
 const PAGE_SIZE = 20;
 
@@ -204,7 +205,7 @@ export default function ConsentLogTab({ siteId, site }) {
       <Alert message={error} />
 
       {isLoading && !result ? (
-        <p className="auth-subtitle">Loading consent log...</p>
+        <Loader label="Loading consent log…" />
       ) : logs.length === 0 ? (
         <div className="empty-state">
           <p>

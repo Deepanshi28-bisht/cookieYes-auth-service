@@ -14,6 +14,7 @@ import GeneralTab from '../components/GeneralTab';
 import AppHeader from '../components/AppHeader';
 import InstallSnippet from '../components/InstallSnippet';
 import ConsentLogTab from '../components/ConsentLogTab';
+import Loader from '../components/Loader';
 
 const TABS = [
   { value: 'cookie-list', label: 'Cookie List' },
@@ -132,6 +133,11 @@ export default function Dashboard({ siteId }) {
     <div className="app-shell">
       <AppHeader currentSiteId={siteId} />
 
+      {isLoadingCategories ? (
+        <main className="cookie-dashboard page-loading">
+          <Loader label="Loading your website…" />
+        </main>
+      ) : (
       <main className="cookie-dashboard">
         {site && (
           <div className="site-heading">
@@ -156,9 +162,7 @@ export default function Dashboard({ siteId }) {
           ))}
         </div>
 
-        {isLoadingCategories ? (
-          <p className="auth-subtitle">Loading categories...</p>
-        ) : activeTab === 'cookie-list' ? (
+        {activeTab === 'cookie-list' ? (
           <>
             {site && <InstallSnippet site={site} />}
 
@@ -293,6 +297,7 @@ export default function Dashboard({ siteId }) {
           />
         )}
       </main>
+      )}
 
       {isEditingCategory && activeCategory && (
         <EditCategoryModal
