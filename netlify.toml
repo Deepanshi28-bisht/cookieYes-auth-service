@@ -2,6 +2,12 @@
   command = "npm run build"
   publish = "dist"
 
+# Baked into the build (Vite replaces import.meta.env.* at build time):
+# the install snippet's <script src> must point at the Render backend,
+# which serves banner.js. Without it the snippet says localhost:5000.
+[build.environment]
+  VITE_API_ORIGIN = "https://cookieyes-auth-service-backend.onrender.com"
+
 # Send dashboard API calls to the Render backend
 [[redirects]]
   from = "/api/*"
