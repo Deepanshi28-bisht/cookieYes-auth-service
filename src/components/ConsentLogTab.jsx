@@ -89,7 +89,7 @@ export default function ConsentLogTab({ siteId, site }) {
       .then(({ data }) => {
         if (cancelled) return;
         setError('');
-        setResult({ key: queryKey, ...data.data });
+        setResult({ key: queryKey, ...(data?.data ?? {}) });
       })
       .catch((err) => {
         if (!cancelled) setError(getErrorMessage(err));
@@ -164,7 +164,7 @@ export default function ConsentLogTab({ siteId, site }) {
             onClick={() => updateFilters({ status: tile.value })}
             aria-pressed={filters.status === tile.value}
           >
-            <span className="consent-tile-count">{tile.count.toLocaleString()}</span>
+            <span className="consent-tile-count">{(tile.count ?? 0).toLocaleString()}</span>
             <span className="consent-tile-label">{tile.label}</span>
           </button>
         ))}
@@ -229,7 +229,8 @@ export default function ConsentLogTab({ siteId, site }) {
             <tbody>
               {logs.map((log) => {
                 const isOpen = expandedId === log.id;
-                const accepted = log.choices.filter((c) => c.granted && c.key !== 'necessary');
+                const choices = log.choices ?? [];
+                const accepted = choices.filter((c) => c.granted && c.key !== 'necessary');
                 return (
                   <Fragment key={log.id}>
                     <tr className={isOpen ? 'open' : ''}>
@@ -276,7 +277,7 @@ export default function ConsentLogTab({ siteId, site }) {
                             <dd title={log.userAgent}>{shortBrowser(log.userAgent)}</dd>
                             <dt>Categories</dt>
                             <dd className="consent-choices">
-                              {log.choices.map((c) => (
+                              {choices.map((c) => (
                                 <span key={c.key} className={`consent-choice ${c.granted ? 'yes' : 'no'}`}>
                                   {c.granted ? '✓' : '✕'} {c.label || c.key}
                                 </span>
@@ -300,7 +301,7 @@ export default function ConsentLogTab({ siteId, site }) {
             ← Previous
           </button>
           <span>
-            Page {pagination.page} of {pagination.pages} · {pagination.total.toLocaleString()} consents
+            Page {pagination.page} of {pagination.pages} · {(pagination.total ?? 0).toLocaleString()} consents
           </span>
           <button className="btn-outline" disabled={page >= pagination.pages || isLoading} onClick={() => goToPage(page + 1)}>
             Next →

@@ -1,8 +1,8 @@
 import { useState } from 'react';
 
 export default function EditCategoryModal({ category, onCancel, onSave }) {
-  const [name, setName] = useState(category.label);
-  const [description, setDescription] = useState(category.description);
+  const [name, setName] = useState(category?.label ?? '');
+  const [description, setDescription] = useState(category?.description ?? '');
 
   const handleSave = () => {
     onSave({ ...category, label: name.trim(), description: description.trim() });

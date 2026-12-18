@@ -11,7 +11,7 @@ export function AuthProvider({ children }) {
   const loadUser = useCallback(async () => {
     try {
       const { data } = await authApi.getMe();
-      setUser(data.data.user);
+      setUser(data?.data?.user ?? null);
     } catch {
       setUser(null);
       setAccessToken(null);
@@ -27,14 +27,22 @@ export function AuthProvider({ children }) {
 
   const register = async ({ name, email, password }) => {
     const { data } = await authApi.register({ name, email, password });
-    setAccessToken(data.data.accessToken);
-    setUser(data.data.user);
+    startSession(data);
   };
 
   const login = async ({ email, password }) => {
     const { data } = await authApi.login({ email, password });
-    setAccessToken(data.data.accessToken);
-    setUser(data.data.user);
+    startSession(data);
+  };
+
+  // Stores the token and user from a login/register reply. Throws (so the
+  // form shows an error) if the reply doesn't have them.
+  const startSession = (data) => {
+    const accessToken = data?.data?.accessToken;
+    const loggedInUser = data?.data?.user;
+    if (!accessToken || !loggedInUser) throw new Error('Unexpected response from the server');
+    setAccessToken(accessToken);
+    setUser(loggedInUser);
   };
 
   const logout = async () => {

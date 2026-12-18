@@ -21,7 +21,7 @@ export default function Sites() {
   const loadSites = async () => {
     try {
       const { data } = await sitesApi.list();
-      setSites(data.data.sites);
+      setSites(data?.data?.sites ?? []);
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {
@@ -45,7 +45,8 @@ export default function Sites() {
     try {
       const status = site.status === 'paused' ? 'active' : 'paused';
       const { data } = await sitesApi.update(site.id, { status });
-      setSites((current) => current.map((s) => (s.id === site.id ? data.data.site : s)));
+      const updated = data?.data?.site ?? { ...site, status };
+      setSites((current) => current.map((s) => (s.id === site.id ? updated : s)));
     } catch (err) {
       setError(getErrorMessage(err));
     } finally {

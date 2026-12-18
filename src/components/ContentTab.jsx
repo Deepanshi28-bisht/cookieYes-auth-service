@@ -33,7 +33,10 @@ export default function ContentTab({ publishedContent, layout, colors, general, 
 
   const hasChanges = JSON.stringify(draft) !== JSON.stringify(publishedContent);
   const error = findContentError(draft);
-  const usesUsTemplate = general.consentTemplate !== 'gdpr';
+  const usesUsTemplate = general?.consentTemplate !== 'gdpr';
+  // Sections may be missing in what the server sent (e.g. an older server).
+  const notice = draft.notice ?? {};
+  const revisit = draft.revisit ?? {};
 
   const update = (section, changes) => {
     setMessage(null);
@@ -45,7 +48,7 @@ export default function ContentTab({ publishedContent, layout, colors, general, 
     const id = `content-${section}-${field}`;
     const props = {
       id,
-      value: draft[section][field],
+      value: draft[section]?.[field] ?? '',
       maxLength: TEXT_LIMITS[section][field],
       onChange: (e) => update(section, { [field]: e.target.value }),
     };
@@ -90,7 +93,7 @@ export default function ContentTab({ publishedContent, layout, colors, general, 
                 id="content-notice-privacyLinkUrl"
                 type="url"
                 placeholder="https://example.com/cookie-policy"
-                value={draft.notice.privacyLinkUrl}
+                value={notice.privacyLinkUrl ?? ''}
                 onChange={(e) => update('notice', { privacyLinkUrl: e.target.value })}
               />
               <p className="content-hint">Leave empty to hide the link.</p>
@@ -99,7 +102,7 @@ export default function ContentTab({ publishedContent, layout, colors, general, 
 
           <fieldset className="colour-group">
             <legend>Buttons</legend>
-            {general.consentTemplate === 'us' && (
+            {general?.consentTemplate === 'us' && (
               <p className="content-hint">
                 The US State Laws template shows the "Do Not Sell" link instead of these buttons.
               </p>
@@ -111,16 +114,16 @@ export default function ContentTab({ publishedContent, layout, colors, general, 
                   <input
                     type="checkbox"
                     className="toggle-switch"
-                    checked={draft.notice[`${key}Enabled`]}
+                    checked={!!notice[`${key}Enabled`]}
                     onChange={(e) => update('notice', { [`${key}Enabled`]: e.target.checked })}
                   />
                 </label>
                 <input
                   type="text"
                   aria-label={`${label} label`}
-                  value={draft.notice[`${key}Label`]}
+                  value={notice[`${key}Label`] ?? ''}
                   maxLength={TEXT_LIMITS.notice[`${key}Label`]}
-                  disabled={!draft.notice[`${key}Enabled`]}
+                  disabled={!notice[`${key}Enabled`]}
                   onChange={(e) => update('notice', { [`${key}Label`]: e.target.value })}
                 />
               </div>
@@ -140,7 +143,7 @@ export default function ContentTab({ publishedContent, layout, colors, general, 
             <input
               type="checkbox"
               className="toggle-switch"
-              checked={draft.notice.closeButton}
+              checked={!!notice.closeButton}
               onChange={(e) => update('notice', { closeButton: e.target.checked })}
             />
           </label>
@@ -200,11 +203,11 @@ export default function ContentTab({ publishedContent, layout, colors, general, 
             <input
               type="checkbox"
               className="toggle-switch"
-              checked={draft.revisit.enabled}
+              checked={!!revisit.enabled}
               onChange={(e) => update('revisit', { enabled: e.target.checked })}
             />
           </label>
-          {draft.revisit.enabled ? (
+          {revisit.enabled ? (
             <>
               <div className="layout-radios" role="radiogroup" aria-label="Revisit button position">
                 {['left', 'right'].map((position) => (
@@ -212,7 +215,7 @@ export default function ContentTab({ publishedContent, layout, colors, general, 
                     <input
                       type="radio"
                       name="revisit-position"
-                      checked={draft.revisit.position === position}
+                      checked={revisit.position === position}
                       onChange={() => update('revisit', { position })}
                     />
                     {position === 'left' ? 'Left' : 'Right'}

@@ -54,14 +54,14 @@ export const MAX_EXPIRY_DAYS = 3650;
 export function findContentError(content) {
   for (const [section, fields] of Object.entries(TEXT_LIMITS)) {
     for (const [key, max] of Object.entries(fields)) {
-      const value = content[section][key].trim();
+      const value = (content?.[section]?.[key] ?? '').trim();
       if (!value) return `Some text is empty — every label and message needs some text.`;
       if (value.length > max) return `One of the texts is too long (at most ${max} characters).`;
     }
   }
-  const url = content.notice.privacyLinkUrl.trim();
+  const url = (content?.notice?.privacyLinkUrl ?? '').trim();
   if (url && !HTTP_URL.test(url)) return 'The privacy policy URL must start with http:// or https://';
-  const { acceptEnabled, rejectEnabled, customiseEnabled, closeButton } = content.notice;
+  const { acceptEnabled, rejectEnabled, customiseEnabled, closeButton } = content?.notice ?? {};
   if (!acceptEnabled && !rejectEnabled && !customiseEnabled && !closeButton) {
     return 'Keep at least one cookie notice button (or the close [X] button) enabled.';
   }

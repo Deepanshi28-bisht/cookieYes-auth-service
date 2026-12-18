@@ -30,7 +30,7 @@ export default function ColoursTab({ publishedColors, layout, content, general, 
   const hasChanges =
     draft.theme !== publishedColors.theme ||
     COLOR_SECTIONS.some(({ key }) =>
-      Object.keys(draft[key]).some((field) => draft[key][field] !== publishedColors[key][field])
+      Object.keys(draft[key] ?? {}).some((field) => draft[key][field] !== publishedColors[key]?.[field])
     );
 
   const handleThemeChange = (theme) => {
@@ -55,7 +55,7 @@ export default function ColoursTab({ publishedColors, layout, content, general, 
     }));
   };
 
-  const isValid = COLOR_SECTIONS.every(({ key }) => Object.values(draft[key]).every((value) => HEX.test(value)));
+  const isValid = COLOR_SECTIONS.every(({ key }) => Object.values(draft[key] ?? {}).every((value) => HEX.test(value)));
 
   const handlePublish = async () => {
     setIsPublishing(true);
@@ -118,7 +118,7 @@ export default function ColoursTab({ publishedColors, layout, content, general, 
                           key={field}
                           id={`colour-${section.key}-${field}`}
                           label={label}
-                          value={draft[section.key][field]}
+                          value={draft[section.key]?.[field] ?? ''}
                           onChange={(value) => handleColorChange(section.key, field, value)}
                         />
                       ))}

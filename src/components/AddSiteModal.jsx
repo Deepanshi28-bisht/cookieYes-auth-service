@@ -19,7 +19,9 @@ export default function AddSiteModal({ onCancel, onCreated }) {
     setIsSaving(true);
     try {
       const { data } = await sitesApi.create({ url: url.trim(), name: name.trim() || undefined });
-      onCreated(data.data.site);
+      const site = data?.data?.site;
+      if (!site?.id) throw new Error('Unexpected response from the server');
+      onCreated(site);
     } catch (err) {
       setError(getErrorMessage(err));
       setIsSaving(false);

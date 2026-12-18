@@ -30,6 +30,7 @@ axiosClient.interceptors.response.use(
 
     const shouldRetry =
       response?.status === 401 &&
+      config &&
       !config._retried &&
       !NO_RETRY_ROUTES.some((route) => config.url?.includes(route));
 
@@ -46,8 +47,10 @@ axiosClient.interceptors.response.use(
       });
 
       const { data } = await refreshPromise;
-      setAccessToken(data.data.accessToken);
-      config.headers.Authorization = `Bearer ${data.data.accessToken}`;
+      const accessToken = data?.data?.accessToken;
+      if (!accessToken) throw error; // refresh didn't give us a token: fail like the original request
+      setAccessToken(accessToken);
+      config.headers.Authorization = `Bearer ${accessToken}`;
       return axiosClient(config);
     } catch (refreshError) {
       setAccessToken(null);

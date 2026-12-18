@@ -21,7 +21,11 @@ const sameCountries = (a, b) => a.length === b.length && [...a].sort().join() ==
 
 export default function GeneralTab({ publishedGeneral, layout, colors, content, categories, cookies, onPublish }) {
   // consentExpiryDays is kept as typed text while editing, so the box can be cleared.
-  const [draft, setDraft] = useState({ ...publishedGeneral, consentExpiryDays: String(publishedGeneral.consentExpiryDays) });
+  const [draft, setDraft] = useState({
+    ...publishedGeneral,
+    geoCountries: publishedGeneral.geoCountries ?? [],
+    consentExpiryDays: String(publishedGeneral.consentExpiryDays ?? ''),
+  });
   const [showAdvanced, setShowAdvanced] = useState(publishedGeneral.reloadOnConsent);
   const [countrySearch, setCountrySearch] = useState('');
   const [region, setRegion] = useState('eu');
@@ -41,12 +45,12 @@ export default function GeneralTab({ publishedGeneral, layout, colors, content, 
   const hasChanges =
     draft.consentTemplate !== publishedGeneral.consentTemplate ||
     draft.geoTarget !== publishedGeneral.geoTarget ||
-    !sameCountries(draft.geoCountries, publishedGeneral.geoCountries) ||
+    !sameCountries(draft.geoCountries, publishedGeneral.geoCountries ?? []) ||
     draft.showBanner !== publishedGeneral.showBanner ||
     expiryDays !== publishedGeneral.consentExpiryDays ||
     draft.reloadOnConsent !== publishedGeneral.reloadOnConsent;
 
-  const dnsSnippet = `<a href='javascript:void(0)' onclick='revisitCkyConsent()'>${escapeHtml(content.optOut.linkLabel)}</a>`;
+  const dnsSnippet = `<a href='javascript:void(0)' onclick='revisitCkyConsent()'>${escapeHtml(content?.optOut?.linkLabel ?? '')}</a>`;
 
   const matchingCountries = useMemo(() => {
     const query = countrySearch.trim().toLowerCase();

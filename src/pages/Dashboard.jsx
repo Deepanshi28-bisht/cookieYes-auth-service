@@ -44,7 +44,7 @@ export default function Dashboard({ siteId }) {
   const loadSite = async () => {
     try {
       const { data } = await sitesApi.get(siteId);
-      setSite(data.data.site);
+      setSite(data?.data?.site ?? null);
     } catch (err) {
       if (err.response?.status === 404) setSiteNotFound(true);
       throw err;
@@ -54,21 +54,23 @@ export default function Dashboard({ siteId }) {
   // Loads (and, on a brand-new site, seeds) this site's categories from the server.
   const loadCategories = async () => {
     const { data } = await categoriesApi.getCategories(siteId);
-    setCategories(data.data.categories);
-    setActiveCategoryId((current) => current ?? data.data.categories[0]?._id);
+    const loaded = data?.data?.categories ?? [];
+    setCategories(loaded);
+    setActiveCategoryId((current) => current ?? loaded[0]?._id ?? null);
   };
 
   const loadCookies = async () => {
     const { data } = await cookiesApi.getCookies(siteId);
-    setCookies(data.data.cookies);
+    setCookies(data?.data?.cookies ?? []);
   };
 
   const loadBannerSettings = async () => {
     const { data } = await bannerSettingsApi.getSettings(siteId);
-    setLayout(data.data.layout);
-    setColors(data.data.colors);
-    setContent(data.data.content);
-    setGeneral(data.data.general);
+    const settings = data?.data ?? {};
+    setLayout(settings.layout ?? null);
+    setColors(settings.colors ?? null);
+    setContent(settings.content ?? null);
+    setGeneral(settings.general ?? null);
   };
 
   useEffect(() => {
@@ -100,24 +102,25 @@ export default function Dashboard({ siteId }) {
   // Throws on failure so the Layout tab can show the server's message.
   const handlePublishLayout = async (newLayout) => {
     const { data } = await bannerSettingsApi.updateLayout(siteId, newLayout);
-    setLayout(data.data.layout);
+    setLayout(data?.data?.layout ?? newLayout);
   };
 
   const handlePublishColors = async (newColors) => {
     const { data } = await bannerSettingsApi.updateColors(siteId, newColors);
-    setColors(data.data.colors);
+    setColors(data?.data?.colors ?? newColors);
   };
 
   // Returns what the server stored, so the Content tab can show the trimmed text.
   const handlePublishContent = async (newContent) => {
     const { data } = await bannerSettingsApi.updateContent(siteId, newContent);
-    setContent(data.data.content);
-    return data.data.content;
+    const saved = data?.data?.content ?? newContent;
+    setContent(saved);
+    return saved;
   };
 
   const handlePublishGeneral = async (newGeneral) => {
     const { data } = await bannerSettingsApi.updateGeneral(siteId, newGeneral);
-    setGeneral(data.data.general);
+    setGeneral(data?.data?.general ?? newGeneral);
   };
 
   // Deleted site, someone else's site id, or a mistyped URL: back to the list.
@@ -186,10 +189,17 @@ export default function Dashboard({ siteId }) {
                 })}
               </aside>
 
+              {!activeCategory ? (
+                <section className="category-panel">
+                  <div className="empty-state">
+                    <p>Could not load the cookie categories. Refresh the page to try again.</p>
+                  </div>
+                </section>
+              ) : (
               <section className="category-panel">
                 <div className="category-panel-header">
                   <h2>
-                    {activeCategory.label}
+                    {activeCategory?.label}
                     <button
                       className="icon-button"
                       title="Edit category"
@@ -234,6 +244,7 @@ export default function Dashboard({ siteId }) {
                   </table>
                 )}
               </section>
+              )}
             </div>
           </>
         ) : activeTab === 'consent-log' ? (
@@ -283,7 +294,7 @@ export default function Dashboard({ siteId }) {
         )}
       </main>
 
-      {isEditingCategory && (
+      {isEditingCategory && activeCategory && (
         <EditCategoryModal
           category={activeCategory}
           onCancel={() => setIsEditingCategory(false)}
@@ -291,7 +302,7 @@ export default function Dashboard({ siteId }) {
         />
       )}
 
-      {isAddingCookie && (
+      {isAddingCookie && activeCategoryId && (
         <AddCookieModal
           categoryId={activeCategoryId}
           onCancel={() => setIsAddingCookie(false)}

@@ -12,7 +12,7 @@ export default function SiteSwitcher({ currentSiteId }) {
   useEffect(() => {
     sitesApi
       .list()
-      .then(({ data }) => setSites(data.data.sites))
+      .then(({ data }) => setSites(data?.data?.sites ?? []))
       .catch(() => setSites([]));
   }, []);
 

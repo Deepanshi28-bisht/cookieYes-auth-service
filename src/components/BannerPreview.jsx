@@ -21,16 +21,21 @@ export default function BannerPreview({
   colors,
   content,
   general,
-  categories,
+  categories = [],
   cookies = [],
   device,
   initialView = 'notice',
   region = 'eu',
 }) {
-  const template = general.consentTemplate;
+  const template = general?.consentTemplate;
   const mode = template === 'us' || (template === 'gdpr_us' && region === 'us') ? 'us' : 'gdpr';
   const showRevisit = initialView === 'revisit';
-  const { notice } = content;
+  // Each content section may be missing (e.g. an older server): treat it as empty.
+  const notice = content?.notice ?? {};
+  const preference = content?.preference ?? {};
+  const cookieList = content?.cookieList ?? {};
+  const optOut = content?.optOut ?? {};
+  const revisit = content?.revisit ?? {};
 
   // An open panel ('preferences' | 'optout') is "open for" one notice
   // layout: change the notice and it closes, so the user sees the first
@@ -104,7 +109,7 @@ export default function BannerPreview({
                 <PolicyLink notice={notice} />
                 <br />
                 <button className="cky-dns" onClick={() => setOpenPanel('optout')}>
-                  {content.optOut.linkLabel}
+                  {optOut.linkLabel}
                 </button>
               </p>
             </div>
@@ -139,8 +144,8 @@ export default function BannerPreview({
 
               {isPushdown && isPreferenceOpen && (
                 <div className="cky-pushdown-body">
-                  <Overview preference={content.preference} />
-                  <CategoryList categories={categories} cookiesByCategory={cookiesByCategory} cookieList={content.cookieList} />
+                  <Overview preference={preference} />
+                  <CategoryList categories={categories} cookiesByCategory={cookiesByCategory} cookieList={cookieList} />
                   <PreferenceFooter content={content} />
                 </div>
               )}
@@ -156,14 +161,14 @@ export default function BannerPreview({
       {isPreferenceOpen && !isPushdown && (
         <div className={`cky-preference cky-pref-${preferenceStyle}`}>
           <div className="cky-pref-header">
-            <h3 className="cky-title">{content.preference.title}</h3>
+            <h3 className="cky-title">{preference.title}</h3>
             <button className="cky-close" aria-label="Close" onClick={() => setOpenPanel(null)}>
               ×
             </button>
           </div>
           <div className="cky-pref-body">
-            <Overview preference={content.preference} />
-            <CategoryList categories={categories} cookiesByCategory={cookiesByCategory} cookieList={content.cookieList} />
+            <Overview preference={preference} />
+            <CategoryList categories={categories} cookiesByCategory={cookiesByCategory} cookieList={cookieList} />
           </div>
           <PreferenceFooter content={content} />
         </div>
@@ -172,36 +177,36 @@ export default function BannerPreview({
       {isOptOutOpen && (
         <div className="cky-preference cky-pref-center">
           <div className="cky-pref-header">
-            <h3 className="cky-title">{content.optOut.title}</h3>
+            <h3 className="cky-title">{optOut.title}</h3>
             <button className="cky-close" aria-label="Close" onClick={() => setOpenPanel(null)}>
               ×
             </button>
           </div>
           <div className="cky-pref-body">
             <p className="cky-overview">
-              {content.optOut.description}
+              {optOut.description}
               <PolicyLink notice={notice} />
             </p>
             <label className="cky-optout-check">
               <input type="checkbox" />
-              {content.optOut.linkLabel}
+              {optOut.linkLabel}
             </label>
           </div>
           <div className="cky-pref-footer">
             <button className="cky-btn cky-btn-reject" onClick={() => setOpenPanel(null)}>
-              {content.optOut.cancelLabel}
+              {optOut.cancelLabel}
             </button>
-            <button className="cky-btn cky-btn-save">{content.preference.saveLabel}</button>
+            <button className="cky-btn cky-btn-save">{preference.saveLabel}</button>
           </div>
         </div>
       )}
 
       {showRevisit &&
-        (content.revisit.enabled ? (
+        (revisit.enabled ? (
           <button
-            className={`cky-revisit cky-revisit-${content.revisit.position}`}
-            data-tooltip={content.revisit.hoverText}
-            aria-label={content.revisit.hoverText}
+            className={`cky-revisit cky-revisit-${revisit.position}`}
+            data-tooltip={revisit.hoverText}
+            aria-label={revisit.hoverText}
             onClick={() => (openPanel ? setOpenPanel(null) : openFromRevisit())}
           >
             <CookieIcon />
@@ -214,7 +219,7 @@ export default function BannerPreview({
 }
 
 function PolicyLink({ notice }) {
-  if (!/^https?:\/\//i.test(notice.privacyLinkUrl)) return null;
+  if (!/^https?:\/\//i.test(notice?.privacyLinkUrl ?? '')) return null;
   return (
     <>
       {' '}
@@ -228,7 +233,8 @@ function PolicyLink({ notice }) {
 // Only the buttons the site owner left enabled. With categories on the
 // first layer the live banner swaps "Customise" for a "Save" button.
 function NoticeButtons({ content, categoriesOnFirstLayer, onCustomise }) {
-  const { notice, preference } = content;
+  const notice = content?.notice ?? {};
+  const preference = content?.preference ?? {};
   if (!notice.customiseEnabled && !notice.rejectEnabled && !notice.acceptEnabled) return null;
   return (
     <div className="cky-buttons">
@@ -245,7 +251,7 @@ function NoticeButtons({ content, categoriesOnFirstLayer, onCustomise }) {
 
 function Overview({ preference }) {
   const [expanded, setExpanded] = useState(false);
-  const text = preference.overview;
+  const text = preference?.overview ?? '';
   const isLong = text.length > OVERVIEW_PREVIEW_LENGTH;
   const shown =
     isLong && !expanded ? `${text.slice(0, OVERVIEW_PREVIEW_LENGTH).replace(/\s+\S*$/, '')}…` : text;
@@ -255,7 +261,7 @@ function Overview({ preference }) {
       {shown}
       {isLong && (
         <button className="cky-more" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
-          {expanded ? preference.showLessLabel : preference.showMoreLabel}
+          {expanded ? preference?.showLessLabel : preference?.showMoreLabel}
         </button>
       )}
     </p>
@@ -328,11 +334,13 @@ function CategoryList({ categories, cookiesByCategory, cookieList }) {
 }
 
 function PreferenceFooter({ content }) {
+  const notice = content?.notice ?? {};
+  const preference = content?.preference ?? {};
   return (
     <div className="cky-pref-footer">
-      <button className="cky-btn cky-btn-reject">{content.notice.rejectLabel}</button>
-      <button className="cky-btn cky-btn-save">{content.preference.saveLabel}</button>
-      <button className="cky-btn cky-btn-accept">{content.notice.acceptLabel}</button>
+      <button className="cky-btn cky-btn-reject">{notice.rejectLabel}</button>
+      <button className="cky-btn cky-btn-save">{preference.saveLabel}</button>
+      <button className="cky-btn cky-btn-accept">{notice.acceptLabel}</button>
     </div>
   );
 }

@@ -40,6 +40,7 @@ export default function LayoutTab({ publishedLayout, colors, content, general, c
   const [message, setMessage] = useState(null); // { type: 'success' | 'error', text }
 
   const hasChanges = Object.keys(draft).some((key) => draft[key] !== publishedLayout[key]);
+  const positions = POSITIONS_BY_TYPE[draft.noticeType] ?? []; // unknown type: no positions to pick
 
   const update = (changes) => {
     setMessage(null);
@@ -48,11 +49,11 @@ export default function LayoutTab({ publishedLayout, colors, content, general, c
 
   const handleNoticeTypeChange = (noticeType) => {
     // Each notice type has its own positions; keep the current one if it still fits.
-    const positions = POSITIONS_BY_TYPE[noticeType];
-    const stillValid = positions.some((p) => p.value === draft.position);
+    const typePositions = POSITIONS_BY_TYPE[noticeType] ?? [];
+    const stillValid = typePositions.some((p) => p.value === draft.position);
     update({
       noticeType,
-      position: stillValid ? draft.position : positions[0]?.value ?? 'center',
+      position: stillValid ? draft.position : typePositions[0]?.value ?? 'center',
     });
   };
 
@@ -86,9 +87,9 @@ export default function LayoutTab({ publishedLayout, colors, content, general, c
             ))}
           </div>
 
-          {POSITIONS_BY_TYPE[draft.noticeType].length > 0 && (
+          {positions.length > 0 && (
             <div className="layout-radios" role="radiogroup" aria-label="Position">
-              {POSITIONS_BY_TYPE[draft.noticeType].map((position) => (
+              {positions.map((position) => (
                 <label key={position.value} className="layout-radio">
                   <input
                     type="radio"

@@ -31,7 +31,7 @@ export default function AppHeader({ currentSiteId }) {
       </div>
       <div className="app-header-user">
         <span className="auth-subtitle" style={{ margin: 0 }}>
-          {user.name} ({user.email})
+          {user?.name} {user?.email && `(${user.email})`}
         </span>
         <button className="btn-secondary" onClick={handleLogout}>
           Log Out
