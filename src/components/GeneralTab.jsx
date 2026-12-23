@@ -25,6 +25,8 @@ export default function GeneralTab({ publishedGeneral, layout, colors, content, 
     ...publishedGeneral,
     geoCountries: publishedGeneral.geoCountries ?? [],
     consentExpiryDays: String(publishedGeneral.consentExpiryDays ?? ''),
+    // ?? false: an older server doesn't send this field yet.
+    googleConsentMode: publishedGeneral.googleConsentMode ?? false,
   });
   const [showAdvanced, setShowAdvanced] = useState(publishedGeneral.reloadOnConsent);
   const [countrySearch, setCountrySearch] = useState('');
@@ -48,7 +50,8 @@ export default function GeneralTab({ publishedGeneral, layout, colors, content, 
     !sameCountries(draft.geoCountries, publishedGeneral.geoCountries ?? []) ||
     draft.showBanner !== publishedGeneral.showBanner ||
     expiryDays !== publishedGeneral.consentExpiryDays ||
-    draft.reloadOnConsent !== publishedGeneral.reloadOnConsent;
+    draft.reloadOnConsent !== publishedGeneral.reloadOnConsent ||
+    draft.googleConsentMode !== (publishedGeneral.googleConsentMode ?? false);
 
   useEffect(() => {
     onDirtyChange?.(hasChanges);
@@ -87,9 +90,16 @@ export default function GeneralTab({ publishedGeneral, layout, colors, content, 
   const handlePublish = async () => {
     setIsPublishing(true);
     setMessage(null);
+    // Read before publishing: afterwards publishedGeneral already has the new value.
+    const gcmChanged = draft.googleConsentMode !== (publishedGeneral.googleConsentMode ?? false);
     try {
       await onPublish({ ...draft, consentExpiryDays: expiryDays });
-      setMessage({ type: 'success', text: 'Settings published. Your live banner now uses them.' });
+      // banner.js reads Google Consent Mode from the snippet's data-gcm, so
+      // this one only reaches the website once the owner swaps in the new code.
+      const text = gcmChanged
+        ? `Settings published. Google Consent Mode is now ${draft.googleConsentMode ? 'on' : 'off'}: copy the updated install code at the top of this page and replace the old code on your website.`
+        : 'Settings published. Your live banner now uses them.';
+      setMessage({ type: 'success', text });
     } catch (err) {
       setMessage({ type: 'error', text: getErrorMessage(err) });
     } finally {
@@ -207,6 +217,30 @@ export default function GeneralTab({ publishedGeneral, layout, colors, content, 
               The banner and the revisit button are hidden on your website.
             </p>
           )}
+        </section>
+
+        <section className="layout-card">
+          <label className="layout-toggle-row general-toggle">
+            <span>
+              Google Consent Mode
+              <span
+                className="layout-help"
+                title="Uses Google Consent Mode v2: Analytics maps to analytics_storage, Advertisement to ad_storage, ad_user_data and ad_personalization, Functional to functionality_storage and personalization_storage."
+              >
+                ?
+              </span>
+            </span>
+            <input
+              type="checkbox"
+              className="toggle-switch"
+              checked={draft.googleConsentMode}
+              onChange={(e) => update({ googleConsentMode: e.target.checked })}
+            />
+          </label>
+          <p className="content-hint general-toggle-hint">
+            Tells Google tags (Analytics, Ads, Tag Manager) what each visitor agreed to, so they only collect what is
+            allowed.
+          </p>
         </section>
 
         {usesOptOut && (

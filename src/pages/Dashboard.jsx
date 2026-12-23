@@ -7,7 +7,7 @@ import { bannerSettingsApi } from '../api/bannerSettingsApi';
 import { getErrorMessage } from '../utils/getErrorMessage';
 import EmptyCookieIcon from '../components/EmptyCookieIcon';
 import EditCategoryModal from '../components/EditCategoryModal';
-import CookieModal from '../components/CookieModal';
+import CookieModal from '../components/CookieEntryForm';
 import LayoutTab from '../components/LayoutTab';
 import ColoursTab from '../components/ColoursTab';
 import ContentTab from '../components/ContentTab';
@@ -231,7 +231,7 @@ export default function Dashboard({ siteId }) {
 
   const cookieList = (
     <>
-      {site && <InstallSnippet site={site} />}
+      {site && <InstallSnippet site={site} googleConsentMode={Boolean(general?.googleConsentMode)} />}
 
       <p className="content-hint cookie-list-hint">
         Changes to categories and cookies go live on your banner as soon as you save them.
@@ -253,6 +253,7 @@ export default function Dashboard({ siteId }) {
             );
           })}
         </aside>
+        
 
         {!activeCategory ? (
           <section className="category-panel">

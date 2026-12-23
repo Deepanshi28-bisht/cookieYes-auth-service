@@ -4,15 +4,20 @@ import { useState } from 'react';
 // Set VITE_API_ORIGIN in client/.env for staging/production.
 const API_ORIGIN = (import.meta.env.VITE_API_ORIGIN || 'http://localhost:5000').replace(/\/$/, '');
 
-function getInstallSnippet(publicId) {
-  return `<script src="${API_ORIGIN}/banner.js" data-site-id="${publicId}"></script>`;
+// data-gcm="on" turns on Google Consent Mode in banner.js. It lives in the
+// tag, not the API, because the default consent signal must be sent before
+// any Google tag runs — and the API answers too late for that.
+function getInstallSnippet(publicId, googleConsentMode) {
+  const gcm = googleConsentMode ? ' data-gcm="on"' : '';
+  return `<script src="${API_ORIGIN}/banner.js" data-site-id="${publicId}"${gcm}></script>`;
 }
 
 // The <script> tag a site owner pastes into their website's <head>, with a
 // copy button. Also shows the bare Site ID for anyone who only needs that.
-export default function InstallSnippet({ site }) {
+// googleConsentMode: the published General-tab setting.
+export default function InstallSnippet({ site, googleConsentMode = false }) {
   const [copied, setCopied] = useState(null); // 'snippet' | 'id' | null
-  const snippet = getInstallSnippet(site.publicId);
+  const snippet = getInstallSnippet(site.publicId, googleConsentMode);
 
   const copy = async (text, which) => {
     try {
@@ -53,6 +58,12 @@ export default function InstallSnippet({ site }) {
           {copied === 'snippet' ? 'Copied' : 'Copy code'}
         </button>
       </div>
+      {googleConsentMode && (
+        <p className="install-snippet-note">
+          Google Consent Mode is on, so this code includes <code>data-gcm="on"</code>. If your website still has the
+          older code, replace it with this one.
+        </p>
+      )}
       <details className="install-help">
         <summary>How scripts are held back until consent</summary>
         <ol>
