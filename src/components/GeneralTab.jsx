@@ -27,6 +27,7 @@ export default function GeneralTab({ publishedGeneral, layout, colors, content, 
     consentExpiryDays: String(publishedGeneral.consentExpiryDays ?? ''),
     // ?? false: an older server doesn't send this field yet.
     googleConsentMode: publishedGeneral.googleConsentMode ?? false,
+    respectGpc: publishedGeneral.respectGpc ?? true,
   });
   const [showAdvanced, setShowAdvanced] = useState(publishedGeneral.reloadOnConsent);
   const [countrySearch, setCountrySearch] = useState('');
@@ -51,7 +52,8 @@ export default function GeneralTab({ publishedGeneral, layout, colors, content, 
     draft.showBanner !== publishedGeneral.showBanner ||
     expiryDays !== publishedGeneral.consentExpiryDays ||
     draft.reloadOnConsent !== publishedGeneral.reloadOnConsent ||
-    draft.googleConsentMode !== (publishedGeneral.googleConsentMode ?? false);
+    draft.googleConsentMode !== (publishedGeneral.googleConsentMode ?? false) ||
+    draft.respectGpc !== (publishedGeneral.respectGpc ?? true);
 
   useEffect(() => {
     onDirtyChange?.(hasChanges);
@@ -242,6 +244,32 @@ export default function GeneralTab({ publishedGeneral, layout, colors, content, 
             allowed.
           </p>
         </section>
+
+        {usesOptOut && (
+          <section className="layout-card">
+            <label className="layout-toggle-row general-toggle">
+              <span>
+                Respect Global Privacy Control
+                <span
+                  className="layout-help"
+                  title="Global Privacy Control (GPC) is a 'do not sell or share my data' signal sent by some browsers and extensions. Firefox has it built in."
+                >
+                  ?
+                </span>
+              </span>
+              <input
+                type="checkbox"
+                className="toggle-switch"
+                checked={draft.respectGpc}
+                onChange={(e) => update({ respectGpc: e.target.checked })}
+              />
+            </label>
+            <p className="content-hint general-toggle-hint">
+              US visitors whose browser sends the GPC signal are opted out automatically, and it's recorded in the
+              Consent Log. Visitors can still opt back in.
+            </p>
+          </section>
+        )}
 
         {usesOptOut && (
           <section className="layout-card">

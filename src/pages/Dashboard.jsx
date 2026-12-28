@@ -15,8 +15,11 @@ import GeneralTab from '../components/GeneralTab';
 import AppHeader from '../components/AppHeader';
 import InstallSnippet from '../components/InstallSnippet';
 import ConsentLogTab from '../components/ConsentLogTab';
+import CookiePolicyTab from '../components/CookiePolicyTab';
+import ConfirmModal from '../components/ConfirmModal';
 import Loader from '../components/Loader';
 import Alert from '../components/Alert';
+import { DEFAULT_LANGUAGES } from '../data/languages';
 
 const TABS = [
   { value: 'cookie-list', label: 'Cookie List' },
@@ -24,9 +27,12 @@ const TABS = [
   { value: 'colours', label: 'Colours' },
   { value: 'content', label: 'Content' },
   { value: 'general', label: 'General' },
+  { value: 'cookie-policy', label: 'Cookie Policy' },
   { value: 'consent-log', label: 'Consent Log' },
 ];
 const EDITOR_TABS = ['layout', 'colours', 'content', 'general']; // the ones with a draft and "Publish"
+// Tabs with unsaved edits to warn about: the editors, plus the cookie policy's details.
+const DRAFT_TABS = [...EDITOR_TABS, 'cookie-policy'];
 const TAB_LABEL = Object.fromEntries(TABS.map((t) => [t.value, t.label]));
 
 // One site's banner editor. Rendered as <Dashboard key={siteId} siteId={siteId} />,
@@ -43,11 +49,14 @@ export default function Dashboard({ siteId }) {
   const [cookieModal, setCookieModal] = useState(null); // null | { cookie?: existing cookie to edit }
   const [listError, setListError] = useState(''); // e.g. a failed cookie delete
   const [deletingCookieId, setDeletingCookieId] = useState(null);
+  const [cookieToDelete, setCookieToDelete] = useState(null); // asked about in a dialog first
   const [isResuming, setIsResuming] = useState(false);
   const [layout, setLayout] = useState(null); // last published banner layout
   const [colors, setColors] = useState(null); // last published banner colours
   const [content, setContent] = useState(null); // last published banner text
   const [general, setGeneral] = useState(null); // last published consent template, expiry, reload
+  const [languages, setLanguages] = useState(DEFAULT_LANGUAGES); // { default, enabled }
+  const [translations, setTranslations] = useState({}); // last published text per non-default language
 
   // The open tab lives in the URL (?tab=content), so a refresh, the Back
   // button or a shared link lands on the same tab.
@@ -65,11 +74,11 @@ export default function Dashboard({ siteId }) {
   const dirtyHandlers = useMemo(
     () =>
       Object.fromEntries(
-        EDITOR_TABS.map((tab) => [tab, (dirty) => setDirtyTabs((current) => (current[tab] === dirty ? current : { ...current, [tab]: dirty }))])
+        DRAFT_TABS.map((tab) => [tab, (dirty) => setDirtyTabs((current) => (current[tab] === dirty ? current : { ...current, [tab]: dirty }))])
       ),
     []
   );
-  const dirtyTabNames = EDITOR_TABS.filter((tab) => dirtyTabs[tab]).map((tab) => TAB_LABEL[tab]);
+  const dirtyTabNames = DRAFT_TABS.filter((tab) => dirtyTabs[tab]).map((tab) => TAB_LABEL[tab]);
   const isDirty = dirtyTabNames.length > 0;
 
   // Closing the browser tab or reloading with unpublished changes: the
@@ -123,6 +132,8 @@ export default function Dashboard({ siteId }) {
     setColors(settings.colors ?? null);
     setContent(settings.content ?? null);
     setGeneral(settings.general ?? null);
+    setLanguages(settings.languages ?? DEFAULT_LANGUAGES);
+    setTranslations(settings.translations ?? {});
   };
 
   const loadAll = () => {
@@ -149,6 +160,8 @@ export default function Dashboard({ siteId }) {
     await categoriesApi.updateCategory(siteId, updatedCategory._id, {
       name: updatedCategory.label,
       description: updatedCategory.description,
+      // Only the enabled languages the modal showed; the server leaves the others alone.
+      ...(updatedCategory.translations && { translations: updatedCategory.translations }),
     });
     await loadCategories(); // re-fetch so the list reflects exactly what the server saved
     setIsEditingCategory(false);
@@ -163,8 +176,8 @@ export default function Dashboard({ siteId }) {
     setCookieModal(null);
   };
 
+  // Runs after the owner confirms in the dialog; errors show above the list.
   const handleDeleteCookie = async (cookie) => {
-    if (!window.confirm(`Delete the cookie "${cookie.cookieId}"? It disappears from your live banner straight away.`)) return;
     setListError('');
     setDeletingCookieId(cookie._id);
     try {
@@ -206,6 +219,25 @@ export default function Dashboard({ siteId }) {
     const saved = data?.data?.content ?? newContent;
     setContent(saved);
     return saved;
+  };
+
+  // One non-default language's text. Returns what the server stored (trimmed).
+  const handlePublishTranslation = async (lang, translation) => {
+    const { data } = await bannerSettingsApi.updateTranslation(siteId, lang, translation);
+    const saved = data?.data?.translation ?? translation;
+    setTranslations((current) => ({ ...current, [lang]: saved }));
+    return saved;
+  };
+
+  // Adding a language seeds starter text for it, in the banner text and in
+  // the categories, so both are re-read. Returns the saved translations.
+  const handleUpdateLanguages = async (newLanguages) => {
+    const { data } = await bannerSettingsApi.updateLanguages(siteId, newLanguages);
+    const saved = data?.data ?? {};
+    setLanguages(saved.languages ?? newLanguages);
+    setTranslations(saved.translations ?? translations);
+    await loadCategories().catch(() => {}); // the starter names are a bonus; the languages are saved either way
+    return saved.translations ?? translations;
   };
 
   const handlePublishGeneral = async (newGeneral) => {
@@ -316,7 +348,7 @@ export default function Dashboard({ siteId }) {
                           <button
                             className="link-button danger"
                             disabled={deletingCookieId === cookie._id}
-                            onClick={() => handleDeleteCookie(cookie)}
+                            onClick={() => setCookieToDelete(cookie)}
                           >
                             {deletingCookieId === cookie._id ? 'Deleting…' : 'Delete'}
                           </button>
@@ -389,6 +421,17 @@ export default function Dashboard({ siteId }) {
 
           {activeTab === 'cookie-list' && cookieList}
           {activeTab === 'consent-log' && <ConsentLogTab siteId={siteId} site={site} />}
+          {editorTab(
+            'cookie-policy',
+            <CookiePolicyTab
+              siteId={siteId}
+              site={site}
+              categories={categories}
+              cookies={cookies}
+              onDirtyChange={dirtyHandlers['cookie-policy']}
+              onGoToContent={() => setActiveTab('content')}
+            />
+          )}
 
           {EDITOR_TABS.includes(activeTab) && !settingsLoaded && (
             <div className="empty-state">
@@ -411,7 +454,16 @@ export default function Dashboard({ siteId }) {
               )}
               {editorTab(
                 'content',
-                <ContentTab {...shared} publishedContent={content} onPublish={handlePublishContent} onDirtyChange={dirtyHandlers.content} />
+                <ContentTab
+                  {...shared}
+                  publishedContent={content}
+                  languages={languages}
+                  publishedTranslations={translations}
+                  onPublish={handlePublishContent}
+                  onPublishTranslation={handlePublishTranslation}
+                  onUpdateLanguages={handleUpdateLanguages}
+                  onDirtyChange={dirtyHandlers.content}
+                />
               )}
               {editorTab(
                 'general',
@@ -425,6 +477,7 @@ export default function Dashboard({ siteId }) {
       {isEditingCategory && activeCategory && (
         <EditCategoryModal
           category={activeCategory}
+          languages={languages}
           onCancel={() => setIsEditingCategory(false)}
           onSave={handleSaveCategory}
         />
@@ -437,6 +490,22 @@ export default function Dashboard({ siteId }) {
           categories={categories}
           onCancel={() => setCookieModal(null)}
           onSave={handleSaveCookie}
+        />
+      )}
+
+      {cookieToDelete && (
+        <ConfirmModal
+          title={`Delete the cookie "${cookieToDelete.cookieId}"?`}
+          message={<p>It disappears from your live banner straight away.</p>}
+          confirmLabel="Delete cookie"
+          busyLabel="Deleting…"
+          danger
+          busy={deletingCookieId === cookieToDelete._id}
+          onConfirm={async () => {
+            await handleDeleteCookie(cookieToDelete);
+            setCookieToDelete(null);
+          }}
+          onCancel={() => setCookieToDelete(null)}
         />
       )}
     </div>

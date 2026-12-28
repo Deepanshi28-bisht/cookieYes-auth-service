@@ -21,6 +21,7 @@ const ACTION_LABEL = {
   save: 'Saved preferences',
   close: 'Closed the banner',
   optout: 'Used "Do Not Sell" opt-out',
+  gpc: 'Opted out by browser signal (GPC)',
 };
 
 const NO_FILTERS = { status: '', from: '', to: '', search: '' };

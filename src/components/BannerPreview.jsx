@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { colorsToCssVars } from '../data/colorThemes';
 import CookieIcon from './CookieIcon';
+import { UI_TEXT } from '../data/languages';
 
 // Privacy overviews longer than this are cut short behind "Show more"
 // (same as OVERVIEW_PREVIEW_LENGTH in server/public/banner.js).
@@ -14,6 +15,9 @@ const OVERVIEW_PREVIEW_LENGTH = 200;
 // (visitor already chose: only the revisit button). Remount with a new
 // `key` to switch it.
 //
+// lang: the language shown, for the banner's built-in text ("Always
+// Active", "Close"…). `content` and `categories` arrive already translated.
+//
 // region: with the "GDPR & US State Laws" template, which visitor to
 // preview as — 'eu' (GDPR banner) or 'us' (opt-out banner).
 export default function BannerPreview({
@@ -24,12 +28,15 @@ export default function BannerPreview({
   categories = [],
   cookies = [],
   device,
+  lang = 'en',
   initialView = 'notice',
   region = 'eu',
 }) {
   const template = general?.consentTemplate;
   const mode = template === 'us' || (template === 'gdpr_us' && region === 'us') ? 'us' : 'gdpr';
   const showRevisit = initialView === 'revisit';
+  const ui = UI_TEXT[lang] ?? UI_TEXT.en;
+  const [poweredBefore, poweredAfter = ''] = ui.poweredBy.split('{brand}');
   // Each content section may be missing (e.g. an older server): treat it as empty.
   const notice = content?.notice ?? {};
   const preference = content?.preference ?? {};
@@ -67,7 +74,7 @@ export default function BannerPreview({
   const cookiesByCategory = (categoryId) => cookies.filter((cookie) => cookie.category === categoryId);
 
   return (
-    <div className={`preview-frame preview-${device}`} style={colors ? colorsToCssVars(colors) : undefined}>
+    <div className={`preview-frame preview-${device}`} lang={lang} style={colors ? colorsToCssVars(colors) : undefined}>
       <div className="preview-page" aria-hidden="true">
         <div className="sk sk-logo" />
         <div className="sk-nav">
@@ -96,7 +103,7 @@ export default function BannerPreview({
           className={`cky-notice cky-${layout.noticeType} cky-pos-${layout.position} ${hasClose ? 'cky-has-close' : ''}`}
         >
           {hasClose && (
-            <button className="cky-close cky-notice-close" aria-label="Close">
+            <button className="cky-close cky-notice-close" aria-label={ui.close}>
               ×
             </button>
           )}
@@ -145,7 +152,7 @@ export default function BannerPreview({
               {isPushdown && isPreferenceOpen && (
                 <div className="cky-pushdown-body">
                   <Overview preference={preference} />
-                  <CategoryList categories={categories} cookiesByCategory={cookiesByCategory} cookieList={cookieList} />
+                  <CategoryList categories={categories} cookiesByCategory={cookiesByCategory} cookieList={cookieList} ui={ui} />
                   <PreferenceFooter content={content} />
                 </div>
               )}
@@ -153,7 +160,9 @@ export default function BannerPreview({
           )}
 
           <div className="cky-powered">
-            Powered by <strong>CookieYes</strong>
+            {poweredBefore}
+            <strong>CookieYes</strong>
+            {poweredAfter}
           </div>
         </div>
       )}
@@ -162,13 +171,13 @@ export default function BannerPreview({
         <div className={`cky-preference cky-pref-${preferenceStyle}`}>
           <div className="cky-pref-header">
             <h3 className="cky-title">{preference.title}</h3>
-            <button className="cky-close" aria-label="Close" onClick={() => setOpenPanel(null)}>
+            <button className="cky-close" aria-label={ui.close} onClick={() => setOpenPanel(null)}>
               ×
             </button>
           </div>
           <div className="cky-pref-body">
             <Overview preference={preference} />
-            <CategoryList categories={categories} cookiesByCategory={cookiesByCategory} cookieList={cookieList} />
+            <CategoryList categories={categories} cookiesByCategory={cookiesByCategory} cookieList={cookieList} ui={ui} />
           </div>
           <PreferenceFooter content={content} />
         </div>
@@ -178,7 +187,7 @@ export default function BannerPreview({
         <div className="cky-preference cky-pref-center">
           <div className="cky-pref-header">
             <h3 className="cky-title">{optOut.title}</h3>
-            <button className="cky-close" aria-label="Close" onClick={() => setOpenPanel(null)}>
+            <button className="cky-close" aria-label={ui.close} onClick={() => setOpenPanel(null)}>
               ×
             </button>
           </div>
@@ -268,7 +277,7 @@ function Overview({ preference }) {
   );
 }
 
-function CategoryList({ categories, cookiesByCategory, cookieList }) {
+function CategoryList({ categories, cookiesByCategory, cookieList, ui }) {
   const [expanded, setExpanded] = useState({}); // { [categoryId]: true }
 
   return (
@@ -289,7 +298,7 @@ function CategoryList({ categories, cookiesByCategory, cookieList }) {
                 <strong>{category.label}</strong>
               </button>
               {isNecessary ? (
-                <span className="cky-always">Always Active</span>
+                <span className="cky-always">{ui.alwaysActive}</span>
               ) : (
                 <input
                   type="checkbox"
